@@ -1,8 +1,10 @@
 ﻿var board;
 var userMove = false;
 var game = new Chess();
-var difficulty = 10;
+var difficulty = 5;
 var gameStarted = false;
+var gameStarting = false;
+var engineThinking = false;
 var divMessage = null;
 
 function ShowEmptyBoard() {
@@ -26,26 +28,20 @@ function ShowOverlay(message) {
 }
 
 function DisableControls() {
-  $('#dropdownMenuButton').toggleClass('disabled');
-  $('#btnStart').toggleClass('disabled');
+  $('#dropdownMenuButton').addClass('disabled').prop('disabled', true);
+  $('#btnStart').addClass('disabled');
   $('#btnStart').prop("disabled", true);
   gameStarted = true;
 }
 
 function StartGame() {
+  if (gameStarting || gameStarted)
+    return;
 
   console.log('Start game');
-  DisableControls();
+  gameStarting = true;
   ShowOverlay('Loading...');
 
-  var config = {
-    draggable: true,
-    dropOffBoard: 'snapback',
-    onDrop: onDrop,
-    position: 'start',
-    //showNotation: false,
-  }
-  board = Chessboard('myBoard', config);
   const jsonData = {
     difficulty: difficulty.toString()
   };
@@ -58,15 +54,37 @@ function StartGame() {
       },
       body: JSON.stringify(jsonData.difficulty)
     })
-    .then(res => res.json())
-    .then(function (data) {
-      HideOverlay();
+    .then(function (res) {
+      if (!res.ok)
+        throw new Error('Unable to start the game.');
+      return res.json();
     })
+    .then(function () {
+      game.reset();
+      board = Chessboard('myBoard', {
+        draggable: true,
+        dropOffBoard: 'snapback',
+        onDrop: onDrop,
+        position: 'start'
+      });
+      DisableControls();
+      divMessage.html('Game started. You are White.');
+    })
+    .catch(function () {
+      divMessage.html('Could not start the game. Please try again.');
+    })
+    .finally(function () {
+      gameStarting = false;
+      HideOverlay();
+    });
 
 }
 
 function ItemSelected(difficultyIN) {
-  difficulty = difficultyIN;
+  if (gameStarting || gameStarted)
+    return;
+
+  difficulty = Number(difficultyIN);
 
   if (difficulty == 5)
     divMessage.html('Difficulty : Easy');
@@ -74,9 +92,13 @@ function ItemSelected(difficultyIN) {
     divMessage.html('Difficulty : Medium');
   else if (difficulty == 20)
     divMessage.html('Difficulty : Hard');
+
+  $('#dropdownMenuButton').text(difficulty == 5 ? 'Easy' : difficulty == 10 ? 'Medium' : 'Hard');
 }
 
 function onDrop(source, target, piece, newPos, oldPos, orientation) {
+  if (!gameStarted || engineThinking)
+    return 'snapback';
 
   if (piece.search(/b/) !== -1) {
     return 'snapback'
@@ -94,36 +116,18 @@ function onDrop(source, target, piece, newPos, oldPos, orientation) {
   if (move === null)
     return 'snapback';
 
-  var inCheck = game.in_check();
-  var inCheckmate = game.in_checkmate();
-
-  if (inCheckmate == true)
-    divMessage.html('Stockfush in Checkmate, you win');
-  else if (inCheck == true)
-    divMessage.html('Stockfush in Check');
-  else
-    divMessage.html('');
-
-  var oldPosition = Chessboard.objToFen(oldPos);
-  var newPosition = Chessboard.objToFen(newPos);
-
-  if (oldPosition == newPosition)
-    return false;
-
-  var reversePosition = target + "-" + source;
-
   var newFen = game.fen();
-
-  console.log('Chess.js FEN Test: ' + newFen);
-  console.log('ChessBoard.js FEN Test: ' + newPosition);
-
-  console.log('Chess.js board layout - human move');
-  console.log(game.ascii());
+  if (game.game_over()) {
+    board.position(newFen);
+    UpdateGameStatus();
+    return;
+  }
 
   const jsonData = {
     fenString: newFen
   };
 
+  engineThinking = true;
   ShowOverlay('Stockfish thinking...');
   fetch('/MakeMoveWithFEN', {
         method: 'POST',
@@ -133,44 +137,59 @@ function onDrop(source, target, piece, newPos, oldPos, orientation) {
         },
         body: JSON.stringify(jsonData.fenString)
     })
-    .then(res => res.json())
+    .then(function (res) {
+      if (!res.ok)
+        throw new Error('Stockfish request failed.');
+      return res.json();
+    })
     .then(function (data) {
       if (data != null) {
-        console.log('Computer Move: ' + data);
-        board.move(data);
-
         var moveFrom = data.substring(0, 2);
-        var moveTo = data.substring(3);
+        var moveTo = data.substring(3, 5);
 
-        move = game.move({
+        var computerMove = game.move({
           from: moveFrom,
           to: moveTo,
           promotion: 'q' // NOTE: always promote to a queen for example simplicity
         });
 
-        console.log('computer move');
-        console.log(move);
+        if (computerMove === null)
+          throw new Error('Stockfish returned an illegal move.');
 
-        console.log('Chess.js board layout - computer move');
-        console.log(game.ascii());
-
-        var inCheck = game.in_check();
-        var inCheckmate = game.in_checkmate();
-
-        if (inCheckmate == true)
-          divMessage.html('You are in Checkmate, you loose');
-        else if (inCheck == true)
-          divMessage.html('You are in Check');
-        else 
-          divMessage.html('');
-
-        HideOverlay();
+        board.position(game.fen());
+        UpdateGameStatus();
       }
       else {
-        console.log('Reverse Move');
-        board.move(reversePosition);
+        if (!game.game_over())
+          throw new Error('Stockfish did not return a move.');
+
+        board.position(game.fen());
+        UpdateGameStatus();
       }
     })
+    .catch(function (error) {
+      console.error(error);
+      game.undo();
+      board.position(game.fen());
+      divMessage.html('Could not get a move from Stockfish. Please try again.');
+    })
+    .finally(function () {
+      engineThinking = false;
+      HideOverlay();
+    });
+
+}
+
+function UpdateGameStatus() {
+  if (game.in_checkmate()) {
+    divMessage.html(game.turn() === 'w' ? 'Checkmate. Stockfish wins.' : 'Checkmate. You win.');
+  } else if (game.in_draw()) {
+    divMessage.html('Game drawn.');
+  } else if (game.in_check()) {
+    divMessage.html(game.turn() === 'w' ? 'You are in check.' : 'Stockfish is in check.');
+  } else {
+    divMessage.html('');
+  }
 }
 
 $(function () {

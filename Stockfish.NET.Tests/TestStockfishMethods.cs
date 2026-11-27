@@ -33,6 +33,13 @@ namespace Stockfish.NET.Tests
         }
 
         [Fact(Timeout = 2000)]
+        public void TestGetBestMoveTimeMate()
+        {
+            Stockfish.SetPosition("f2f3", "e7e5", "g2g4", "d8h4");
+            Assert.Null(Stockfish.GetBestMoveTime());
+        }
+
+        [Fact(Timeout = 2000)]
         public void TestGetBestMoveTimeFirstMove()
         {
             var bestMove = Stockfish.GetBestMoveTime();

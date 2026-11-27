@@ -1,57 +1,68 @@
-﻿using Stockfish.NET.Models;
-using Stockfish.NET.Core;
 using Stockfish.NET;
-using System.IO;
+using Stockfish.NET.Core;
 
 namespace Chess.StockfishPlayer.Web.Helpers
 {
-    public class StockfishHelper
+    public sealed class StockfishHelper : IDisposable
     {
-        private IStockfish Stockfish { get; set; }
+        private readonly object syncRoot = new();
+        private readonly IStockfish stockfish;
 
         public StockfishHelper()
         {
-            var currentDirectory = Directory.GetCurrentDirectory();
-            var path = currentDirectory + "\\BinaryFiles\\stockfish_20090216_x64.exe";
+            var enginePath = Path.Combine(
+                AppContext.BaseDirectory,
+                "BinaryFiles",
+                "stockfish_20090216_x64.exe");
 
-            Stockfish = new Stockfish.NET.Core.Stockfish(path, depth: 2);
-        }
-
-        public async Task StartGame(int difficulty)
-        {
-            await Task.Run(() => 
-                Stockfish.SkillLevel = difficulty
-            );
-        }
-
-        public async Task<string> MakeMoveWithFEN(string fenString)
-        {
-            try
+            if (!File.Exists(enginePath))
             {
-                var bestMove = string.Empty;
-                await Task.Run(() =>
+                throw new FileNotFoundException("The bundled Stockfish engine could not be found.", enginePath);
+            }
+
+            stockfish = new Stockfish.NET.Core.Stockfish(enginePath, depth: 2);
+        }
+
+        public Task StartGame(int difficulty)
+        {
+            if (difficulty is < 0 or > 20)
+            {
+                throw new ArgumentOutOfRangeException(nameof(difficulty), "Difficulty must be from 0 to 20.");
+            }
+
+            lock (syncRoot)
+            {
+                stockfish.SkillLevel = difficulty;
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task<string?> MakeMoveWithFEN(string fenString)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(fenString);
+
+            lock (syncRoot)
+            {
+                stockfish.SetFenPosition(fenString);
+                var bestMove = stockfish.GetBestMove();
+
+                if (string.IsNullOrWhiteSpace(bestMove) || bestMove.Length < 4)
                 {
-                    Stockfish.SetFenPosition(fenString);
-                    bestMove = Stockfish.GetBestMove().Substring(0, 2) + "-" + Stockfish.GetBestMove().Substring(2, 2);
-                    var visual = Stockfish.GetBoardVisual();
-                    var fen = Stockfish.GetFenPosition();
-                });
-                return bestMove;
-            }
-            catch (Exception ex)
-            {
-                return string.Empty;
+                    return Task.FromResult<string?>(null);
+                }
+
+                var formattedMove = $"{bestMove[..2]}-{bestMove.Substring(2, 2)}";
+                return Task.FromResult<string?>(formattedMove);
             }
         }
 
-        public async Task<string> GetBoardVisual()
+        public void Dispose()
         {
-            var visual = string.Empty;
-            await Task.Run(() =>
+            if (stockfish is IDisposable disposable)
             {
-                visual = Stockfish.GetBoardVisual();
-            });
-            return visual;
+                disposable.Dispose();
+            }
         }
     }
 }

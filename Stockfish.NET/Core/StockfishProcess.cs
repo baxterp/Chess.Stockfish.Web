@@ -5,7 +5,7 @@ using System.Diagnostics;
 
 namespace Stockfish.NET
 {
-    internal class StockfishProcess
+    internal class StockfishProcess : IDisposable
     {
         /// <summary>
         /// Default process info for Stockfish process
@@ -77,13 +77,56 @@ namespace Stockfish.NET
         {
             _process.Start();
         }
+
+        public void Dispose()
+        {
+            if (_process == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (!_process.HasExited)
+                {
+                    _process.StandardInput.Close();
+                    if (!_process.WaitForExit(1000))
+                    {
+                        _process.Kill();
+                    }
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                // The process may not have started or may already have exited.
+            }
+            finally
+            {
+                _process.Dispose();
+                GC.SuppressFinalize(this);
+            }
+        }
+
+        ~StockfishProcess()
+        {
+            try
+            {
+                if (_process != null && !_process.HasExited)
+                {
+                    _process.Kill();
+                }
+            }
+            catch
+            {
+                // Finalizer cleanup must not throw.
+            }
+            finally
+            {
+                _process?.Dispose();
+            }
+        }
         /// <summary>
         /// This method is allowing to close Stockfish process
         /// </summary>
-        ~StockfishProcess()
-        {
-            //When process is going to be destructed => we are going to close stockfish process
-            _process.Close();
-        }
     }
 }

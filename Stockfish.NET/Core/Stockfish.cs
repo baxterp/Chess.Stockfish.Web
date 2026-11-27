@@ -6,7 +6,7 @@ using Stockfish.NET.Models;
 
 namespace Stockfish.NET.Core
 {
-    public class Stockfish : IStockfish
+    public class Stockfish : IStockfish, IDisposable
     {
         #region private variables
 
@@ -334,6 +334,8 @@ namespace Stockfish.NET.Core
 
                     return data[1];
                 }
+
+                tries++;
             }
         }
 
@@ -430,6 +432,11 @@ namespace Stockfish.NET.Core
 
                 tries++;
             }
+        }
+
+        public void Dispose()
+        {
+            _stockfish?.Dispose();
         }
 
         #endregion

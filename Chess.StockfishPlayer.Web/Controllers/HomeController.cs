@@ -1,12 +1,7 @@
 using Chess.StockfishPlayer.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
-using Stockfish.NET.Models;
-using Stockfish.NET.Core;
-using Stockfish.NET;
-using System.IO;
 using Chess.StockfishPlayer.Web.Helpers;
-using System.Net;
 
 
 namespace Chess.StockfishPlayer.Web.Controllers
@@ -14,10 +9,10 @@ namespace Chess.StockfishPlayer.Web.Controllers
     
     public class HomeController : Controller
     {
-        private StockfishHelper stockfishHelper { get; set; }
-        public HomeController()
+        private readonly StockfishHelper stockfishHelper;
+        public HomeController(StockfishHelper stockfishHelper)
         {
-            stockfishHelper = new StockfishHelper();
+            this.stockfishHelper = stockfishHelper;
         }
 
         [Route("")]
@@ -28,16 +23,22 @@ namespace Chess.StockfishPlayer.Web.Controllers
 
         [HttpPost]
         [Route("StartGame")]
-        public async Task<IActionResult> StartGame([FromBody] string difficulty)
+        public async Task<IActionResult> StartGame([FromBody] string? difficulty)
         {
-            await stockfishHelper.StartGame(int.Parse(difficulty));
+            if (!int.TryParse(difficulty, out var skillLevel) || skillLevel is < 0 or > 20)
+                return BadRequest("Difficulty must be a number from 0 to 20.");
+
+            await stockfishHelper.StartGame(skillLevel);
             return Json(200);
         }
 
         [HttpPost]
         [Route("MakeMoveWithFEN")]
-        public async Task<IActionResult> MakeMoveWithFEN([FromBody] string fenString)
+        public async Task<IActionResult> MakeMoveWithFEN([FromBody] string? fenString)
         {
+            if (string.IsNullOrWhiteSpace(fenString))
+                return BadRequest("A FEN position is required.");
+
             var result = await stockfishHelper.MakeMoveWithFEN(fenString);
 
             if (!string.IsNullOrEmpty(result))
