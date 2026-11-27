@@ -10,12 +10,18 @@ function ShowEmptyBoard() {
 }
 
 function HideOverlay() {
-  $("#divOverlay").LoadingOverlay("hide");
+  $("body").LoadingOverlay("hide");
 }
 
 function ShowOverlay(message) {
-  $("#divOverlay").LoadingOverlay("show", {
+  $("body").LoadingOverlay("show", {
     text: message,
+    background: "rgba(48, 37, 31, 0.82)",
+    imageColor: "#f0d9b5",
+    textColor: "#fbf7f0",
+    textClass: "loading-overlay-label",
+    maxSize: 64,
+    minSize: 40,
   });
 }
 

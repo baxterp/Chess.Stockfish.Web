@@ -315,6 +315,15 @@ a:focus-visible {
     width: 100%;
 }
 
+.loading-overlay-label {
+    margin-top: 16px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.035em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+}
+
 .board-caption {
     display: flex;
     align-items: center;
