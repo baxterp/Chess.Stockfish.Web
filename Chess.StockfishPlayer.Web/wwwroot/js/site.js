@@ -173,6 +173,21 @@ $(function () {
     if (!gameStarted) $('.dropdown-menu').toggleClass('show');
   }));
   ShowEmptyBoard();
+
+  if ('ResizeObserver' in window) {
+    var boardResizeObserver = new ResizeObserver(function () {
+      if (board) board.resize();
+    });
+    boardResizeObserver.observe(document.getElementById('myBoard'));
+  } else {
+    var resizeTimeout;
+    $(window).on('resize', function () {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(function () {
+        if (board) board.resize();
+      }, 100);
+    });
+  }
 });
 
 

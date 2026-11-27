@@ -1,50 +1,57 @@
 ﻿<div id="divOverlay">
-    <div class="container">
-        <div class="row justify-content-md-center">
-            <div class="col-sm-12 col-md-12 col-lg-8">
-                <div class="text-center">
-                    <h1 class="display-4">Stockfish Chess</h1>
-                    <p class="h6">Play chess against the famous Stockfish chess engine, which can analyse over 1 million moves per second. You are playing white. Good luck. If you win a prize will be sent to your home address.</p>
-                    <p class="h6">This site was created in Visual Studio 2022, and uses .NET 8.0 framework. The UI was built using Bootstrap 5.3.</p>
-                    <p class="h6">The Github repo for this solutuon can be found <a href="https://github.com/baxterp/Chess.Stockfish.Web" target="_blank">here.</a></p>
-                </div>
+    <div class="game-page">
+        <header class="hero-heading">
+            <div class="eyebrow"><span class="eyebrow-mark"></span> The classic, sharpened</div>
+            <h1>Stockfish <span>Chess</span></h1>
+            <p class="hero-copy">A quiet board. A formidable opponent. Make your move.</p>
+            <p class="hero-detail">Play as White against Stockfish, one of the world's strongest chess engines.</p>
+        </header>
 
-                <div class="container p-3 my-3 bg-primary bg-opacity-25 text-white" style="width:220px;border-radius:10px">
+        <div class="game-layout">
+            <section class="game-card control-card" aria-labelledby="gameControlsTitle">
+                <div class="card-kicker">Your match</div>
+                <h2 id="gameControlsTitle">Set the board</h2>
+                <p class="card-description">Choose your challenge, then start when you’re ready.</p>
 
-                    <div class="d-flex justify-content-center">
-                        <div class="h4" style="padding-bottom:10px; color:#36454F">Play a game</div>
-                    </div>
-
-                    <div class="d-flex justify-content-center">
-                        <button id="btnStart" type="button" onclick="StartGame()" class="p-2 btn btn-primary">Start Game</button>
-                    </div>
-
-                    <div class="d-flex justify-content-center">
-                        <div class="p-2 dropdown">
-                            <button id="dropdownMenuButton" class="btn btn-secondary dropdown-toggle" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                Select difficulty
-                            </button>
-                            <div id="dropdownMenu" class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-                                <a class="dropdown-item" href="javascript:ItemSelected('5')">Easy</a>
-                                <a class="dropdown-item" href="javascript:ItemSelected('10')">Medium</a>
-                                <a class="dropdown-item" href="javascript:ItemSelected('20')">Hard</a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-center">
-                        <div id="divMessage" class="h5" style="color:#36454F; padding-top:8px">Difficulty : Easy</div>
-                    </div>
-                </div>
-
-                <div class="container">
-                    <div class="row justify-content-md-center">
-                        <div class="col-sm-12 col-md-12 col-lg-8">
-                            <div id="myBoard" class="p-2" style="width:100%;"></div>
+                <div class="control-group">
+                    <label class="control-label" for="dropdownMenuButton">Difficulty</label>
+                    <div class="dropdown difficulty-dropdown">
+                        <button id="dropdownMenuButton" class="btn btn-secondary dropdown-toggle difficulty-button" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            Choose a level
+                        </button>
+                        <div id="dropdownMenu" class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                            <a class="dropdown-item" href="javascript:ItemSelected('5')">Easy</a>
+                            <a class="dropdown-item" href="javascript:ItemSelected('10')">Medium</a>
+                            <a class="dropdown-item" href="javascript:ItemSelected('20')">Hard</a>
                         </div>
                     </div>
                 </div>
-            </div>
+
+                <button id="btnStart" type="button" onclick="StartGame()" class="btn btn-primary start-button">
+                    <span>Start game</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+
+                <div class="match-status" aria-live="polite">
+                    <span class="status-indicator"></span>
+                    <span id="divMessage">Difficulty : Easy</span>
+                </div>
+
+                <div class="card-footnote"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i> You’re playing the White pieces.</div>
+            </section>
+
+            <section class="game-card board-card" aria-label="Chessboard">
+                <div class="board-card-heading">
+                    <div>
+                        <div class="card-kicker">The arena</div>
+                        <h2>Make your move</h2>
+                    </div>
+                    <span class="board-coordinate" aria-hidden="true">♙ &nbsp; 01</span>
+                </div>
+                <div class="board-frame">
+                    <div id="myBoard"></div>
+                </div>
+                <div class="board-caption"><span></span> Drag a piece to play</div>
+            </section>
         </div> 
     </div>
 </div>

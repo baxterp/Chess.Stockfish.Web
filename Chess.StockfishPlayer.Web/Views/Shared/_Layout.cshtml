@@ -21,32 +21,28 @@
 
     <script src="~/js/site.js" asp-append-version="true"></script>
 
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
+    <div class="site-shell">
+        <main role="main" class="site-main">
+            <div class="container">
+                @RenderBody()
+            </div>
         </main>
+
+        <footer class="site-footer">
+            <div class="container site-footer-content">
+                <span>&copy; @DateTime.Now.Year Baxter Pearson</span>
+                <nav class="site-footer-links" aria-label="Social links">
+                    <a href="https://github.com/baxterp" aria-label="GitHub" target="_blank" rel="noopener noreferrer">
+                        <i class="fab fa-github fa-lg" aria-hidden="true"></i>
+                    </a>
+                    <a href="https://www.linkedin.com/in/brpsoft/" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
+                        <i class="fab fa-linkedin-in fa-lg" aria-hidden="true"></i>
+                    </a>
+                </nav>
+            </div>
+        </footer>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            <div class="row justify-content-md-center">
-                <div class="col-sm-12 col-md-12 col-lg-8 d-flex justify-content-center align-items-center">
-                    <h6 class="mb-0" style="color: #B85042;">&copy; 2024 - Baxter Pearson</h6>
-                    <a href="https://github.com/baxterp" class="ms-1 icon-dark-grey" style="padding-left:15px" target="_blank">
-                        <i class="fab fa-github fa-lg"></i>
-                    </a>
-                    <a href="https://www.linkedin.com/in/brpsoft/" class="ms-1 icon-dark-grey" style="padding-left:5px" target="_blank">
-                        <i class="fab fa-linkedin-in fa-lg"></i>
-                    </a>
-                    <a href="#" class="ms-1 icon-dark-grey" style="padding-left:5px" target="_blank">
-                        <i class="fab fa-twitter fa-lg"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    </footer>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
