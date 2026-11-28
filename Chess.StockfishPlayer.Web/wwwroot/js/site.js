@@ -5,6 +5,8 @@ var difficulty = 5;
 var gameStarted = false;
 var gameStarting = false;
 var engineThinking = false;
+var touchInputInProgress = false;
+var selectedSquare = null;
 var divMessage = null;
 
 function ShowEmptyBoard() {
@@ -64,6 +66,7 @@ function StartGame() {
       board = Chessboard('myBoard', {
         draggable: true,
         dropOffBoard: 'snapback',
+        onDragStart: onDragStart,
         onDrop: onDrop,
         position: 'start'
       });
@@ -96,31 +99,42 @@ function ItemSelected(difficultyIN) {
   $('#dropdownMenuButton').text(difficulty == 5 ? 'Easy' : difficulty == 10 ? 'Medium' : 'Hard');
 }
 
-function onDrop(source, target, piece, newPos, oldPos, orientation) {
-  if (!gameStarted || engineThinking)
-    return 'snapback';
+function onDragStart(source, piece) {
+  return !touchInputInProgress &&
+    gameStarted &&
+    !engineThinking &&
+    game.turn() === 'w' &&
+    piece.charAt(0) === 'w';
+}
 
-  if (piece.search(/b/) !== -1) {
-    return 'snapback'
-  }
+function onDrop(source, target) {
+  if (!TryMakePlayerMove(source, target))
+    return 'snapback';
+}
+
+function TryMakePlayerMove(source, target) {
+  if (!gameStarted || engineThinking || game.turn() !== 'w')
+    return false;
+
+  var piece = game.get(source);
+  if (!piece || piece.color !== 'w')
+    return false;
 
   var move = game.move({
     from: source,
     to: target,
     promotion: 'q' // NOTE: always promote to a queen for example simplicity
-  })
-
-  console.log('user move');
-  console.log(move);
+  });
 
   if (move === null)
-    return 'snapback';
+    return false;
+
+  ClearTouchSelection();
 
   var newFen = game.fen();
   if (game.game_over()) {
-    board.position(newFen);
     UpdateGameStatus();
-    return;
+    return true;
   }
 
   const jsonData = {
@@ -178,6 +192,81 @@ function onDrop(source, target, piece, newPos, oldPos, orientation) {
       HideOverlay();
     });
 
+  return true;
+}
+
+function HandleTouchStart(event) {
+  if (!gameStarted || engineThinking || !event.target.closest('.square-55d63'))
+    return;
+
+  touchInputInProgress = true;
+  event.preventDefault();
+}
+
+function HandleTouchEnd(event) {
+  if (!touchInputInProgress)
+    return;
+
+  event.preventDefault();
+  var touch = event.changedTouches[0];
+  var squareElement = document.elementFromPoint(touch.clientX, touch.clientY);
+  var square = squareElement && squareElement.closest('.square-55d63');
+
+  if (square)
+    HandleSquareTap(square.getAttribute('data-square'));
+
+  touchInputInProgress = false;
+}
+
+function HandleSquareTap(square) {
+  if (!gameStarted || engineThinking || game.turn() !== 'w')
+    return;
+
+  var piece = game.get(square);
+  if (selectedSquare === null) {
+    if (piece && piece.color === 'w')
+      SelectTouchSquare(square);
+    return;
+  }
+
+  if (square === selectedSquare) {
+    ClearTouchSelection();
+    return;
+  }
+
+  if (piece && piece.color === 'w') {
+    SelectTouchSquare(square);
+    return;
+  }
+
+  if (TryMakePlayerMove(selectedSquare, square))
+    board.position(game.fen());
+}
+
+function SelectTouchSquare(square) {
+  ClearTouchSelection();
+  selectedSquare = square;
+
+  var selectedElement = document.querySelector('#myBoard .square-' + square);
+  if (selectedElement)
+    selectedElement.classList.add('touch-selected');
+
+  game.moves({ square: square, verbose: true }).forEach(function (move) {
+    var targetElement = document.querySelector('#myBoard .square-' + move.to);
+    if (!targetElement)
+      return;
+
+    var isCapture = move.flags.indexOf('c') !== -1 || move.flags.indexOf('e') !== -1;
+    targetElement.classList.add(isCapture ? 'touch-legal-capture' : 'touch-legal-move');
+  });
+}
+
+function ClearTouchSelection() {
+  selectedSquare = null;
+  document.querySelectorAll('#myBoard .touch-selected, #myBoard .touch-legal-move, #myBoard .touch-legal-capture')
+    .forEach(function (square) {
+      square.classList.remove('touch-selected', 'touch-legal-move', 'touch-legal-capture');
+    });
 }
 
 function UpdateGameStatus() {
@@ -194,6 +283,13 @@ function UpdateGameStatus() {
 
 $(function () {
   divMessage = $('#divMessage');
+  var boardElement = document.getElementById('myBoard');
+  boardElement.addEventListener('touchstart', HandleTouchStart, { capture: true, passive: false });
+  boardElement.addEventListener('touchend', HandleTouchEnd, { capture: true, passive: false });
+  boardElement.addEventListener('touchcancel', function () {
+    touchInputInProgress = false;
+  }, { capture: true });
+
   $('.dropdown').on("click", (function () {
     if (!gameStarted) $('.dropdown-menu').toggleClass('show');
   }));

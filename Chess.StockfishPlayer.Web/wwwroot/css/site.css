@@ -313,6 +313,23 @@ a:focus-visible {
 
 #myBoard {
     width: 100%;
+    touch-action: none;
+}
+
+#myBoard .square-55d63 {
+    touch-action: none;
+}
+
+#myBoard .square-55d63.touch-selected {
+    box-shadow: inset 0 0 0 4px rgba(199, 144, 26, 0.95);
+}
+
+#myBoard .square-55d63.touch-legal-move {
+    background-image: radial-gradient(circle, rgba(48, 37, 31, 0.38) 18%, transparent 20%);
+}
+
+#myBoard .square-55d63.touch-legal-capture {
+    box-shadow: inset 0 0 0 4px rgba(133, 52, 43, 0.82);
 }
 
 .loading-overlay-label {
