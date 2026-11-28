@@ -88,6 +88,20 @@ test('defaults to original chess pieces and can switch themes without resetting 
 	await expect(page.locator('#myBoard .square-e5 img')).toHaveAttribute('src', /\/bP\.svg$/);
 	await expect(page.locator('#moveHistory')).toContainText('e4');
 	await expect(page.locator('#moveHistory')).toContainText('e5');
+
+	await themeSelect.selectOption('wood');
+	await expect(page.locator('body')).toHaveClass(/wood-theme/);
+	await expect(page.locator('#myBoard .piece-417db').first()).toHaveAttribute('src', /\/lib\/ChessWood\/pieces\//);
+	await expect(page.locator('#myBoard .square-e4 img')).toHaveAttribute('src', /\/wp\.png$/);
+	await expect(page.locator('#myBoard .square-e5 img')).toHaveAttribute('src', /\/bp\.png$/);
+
+	await themeSelect.selectOption('sky');
+	await expect(page.locator('body')).toHaveClass(/sky-theme/);
+	await expect(page.locator('#myBoard .piece-417db').first()).toHaveAttribute('src', /\/lib\/ChessSky\/pieces\//);
+	await expect(page.locator('#myBoard .square-e4 img')).toHaveAttribute('src', /\/wp\.png$/);
+	await expect(page.locator('#myBoard .square-e5 img')).toHaveAttribute('src', /\/bp\.png$/);
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	await expect(page.locator('#moveHistory')).toContainText('e5');
 });
 
 test('shows best-move highlight and exports PGN', async ({ page }) => {
