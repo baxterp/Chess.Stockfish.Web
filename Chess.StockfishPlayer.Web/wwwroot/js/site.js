@@ -33,7 +33,7 @@ function DisableControls() {
   $('#dropdownMenuButton').addClass('disabled').prop('disabled', true);
   $('#btnStart').addClass('disabled');
   $('#btnStart').prop("disabled", true);
-  $('#btnShowBestMove').prop('disabled', false);
+  $('.show-best-move-button').prop('disabled', false);
   gameStarted = true;
 }
 
@@ -138,7 +138,7 @@ function TryMakePlayerMove(source, target) {
 
   var newFen = game.fen();
   if (game.game_over()) {
-    $('#btnShowBestMove').prop('disabled', true);
+    $('.show-best-move-button').prop('disabled', true);
     UpdateGameStatus();
     return true;
   }
@@ -148,7 +148,7 @@ function TryMakePlayerMove(source, target) {
   };
 
   engineThinking = true;
-  $('#btnShowBestMove').prop('disabled', true);
+  $('.show-best-move-button').prop('disabled', true);
   ShowOverlay('Stockfish thinking...');
   fetch('/MakeMoveWithFEN', {
         method: 'POST',
@@ -196,7 +196,7 @@ function TryMakePlayerMove(source, target) {
     })
     .finally(function () {
       engineThinking = false;
-      $('#btnShowBestMove').prop('disabled', game.game_over());
+      $('.show-best-move-button').prop('disabled', game.game_over());
       HideOverlay();
     });
 
@@ -277,7 +277,7 @@ function ShowBestMove() {
   ClearTouchSelection();
   ClearBestMoveHighlight();
   engineThinking = true;
-  $('#btnShowBestMove').prop('disabled', true);
+  $('.show-best-move-button').prop('disabled', true);
   ShowOverlay('Stockfish is finding the best move...');
 
   fetch('/ShowBestMove', {
@@ -322,7 +322,7 @@ function ShowBestMove() {
     })
     .finally(function () {
       engineThinking = false;
-      $('#btnShowBestMove').prop('disabled', game.game_over());
+      $('.show-best-move-button').prop('disabled', game.game_over());
       HideOverlay();
     });
 }

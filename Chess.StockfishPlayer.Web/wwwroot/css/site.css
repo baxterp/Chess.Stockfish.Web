@@ -263,6 +263,10 @@ a:focus-visible {
     background: #f2ede7;
 }
 
+#btnShowBestMoveMobile {
+    display: none;
+}
+
 .match-status {
     display: flex;
     align-items: center;
@@ -409,6 +413,14 @@ a:focus-visible {
 
     .control-card {
         min-height: auto;
+    }
+
+    #btnShowBestMove {
+        display: none;
+    }
+
+    #btnShowBestMoveMobile {
+        display: block;
     }
 
     .card-footnote {
