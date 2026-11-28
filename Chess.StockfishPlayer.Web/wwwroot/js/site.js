@@ -24,7 +24,11 @@ function CreateChessboard(position, draggable) {
       ? '/lib/ChessStarWars/pieces/{piece}.svg'
       : selectedTheme === 'roman'
         ? '/lib/ChessRome/pieces/{piece}.svg'
-        : '/lib/chessboard/img/chesspieces/wikipedia/{piece}.png';
+        : selectedTheme === 'wood'
+          ? function (piece) { return '/lib/ChessWood/pieces/' + piece.toLowerCase() + '.png'; }
+          : selectedTheme === 'sky'
+            ? function (piece) { return '/lib/ChessSky/pieces/' + piece.toLowerCase() + '.png'; }
+            : '/lib/chessboard/img/chesspieces/wikipedia/{piece}.png';
   var options = {
     position: position,
     pieceTheme: pieceTheme
@@ -44,14 +48,20 @@ function ShowEmptyBoard() {
   board = CreateChessboard('start', false);
 }
 
-function ChangePieceTheme() {
+function ApplyPieceTheme(recreateBoard) {
   var selectedTheme = $('#pieceThemeSelect').val();
   document.body.classList.toggle('neon-noir-theme', selectedTheme === 'neon-noir');
   document.body.classList.toggle('galactic-theme', selectedTheme === 'galactic');
   document.body.classList.toggle('roman-theme', selectedTheme === 'roman');
+  document.body.classList.toggle('wood-theme', selectedTheme === 'wood');
+  document.body.classList.toggle('sky-theme', selectedTheme === 'sky');
 
-  if (board)
+  if (recreateBoard !== false && board)
     board = CreateChessboard(game.fen(), gameStarted);
+}
+
+function ChangePieceTheme() {
+  ApplyPieceTheme(true);
 }
 
 function HideOverlay() {
@@ -101,6 +111,7 @@ function StartGame() {
     })
     .then(function () {
       game.reset();
+      ApplyPieceTheme(false);
       UpdateMoveHistory();
       ClearBestMoveHighlight();
       board = CreateChessboard('start', true);
@@ -113,7 +124,7 @@ function StartGame() {
         engineThinking = false;
         $('.show-best-move-button').prop('disabled', false);
       });
-  $('#pieceThemeSelect').on('change', ChangePieceTheme);
+
     })
     .catch(function () {
       divMessage.html('Could not start the game. Please try again.');
@@ -716,6 +727,8 @@ $(function () {
       promotionPending = false;
     }
   });
+  $('#pieceThemeSelect').on('change', ChangePieceTheme);
+  ApplyPieceTheme(false);
   ShowEmptyBoard();
 
   if ('ResizeObserver' in window) {

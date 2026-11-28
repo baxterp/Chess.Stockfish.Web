@@ -1,0 +1,38 @@
+/* Warm traditional chessboard using the supplied dark wood texture. */
+body.wood-theme #myBoard .white-1e1d7 {
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 248, 220, 0.12) 0 3px, transparent 3px 11px),
+        linear-gradient(145deg, #f1d49c, #d3a66e) !important;
+}
+
+body.wood-theme #myBoard .black-3c85d {
+    background-image:
+        linear-gradient(rgba(55, 31, 20, 0.20), rgba(55, 31, 20, 0.20)),
+        url('./dark_wood.png') !important;
+    background-size: cover, cover !important;
+    background-position: center, center !important;
+}
+
+body.wood-theme #myBoard .piece-417db {
+    filter: drop-shadow(0 3px 2px rgba(56, 34, 22, 0.72));
+}
+
+body.wood-theme #myBoard {
+    border: 4px solid #70472d;
+    outline: 2px solid #c49a5b;
+    outline-offset: -8px;
+    background: #4f3020;
+    box-shadow:
+        0 0 0 2px #9d7447,
+        0 14px 32px rgba(62, 38, 24, 0.40),
+        0 0 18px rgba(213, 166, 94, 0.20);
+}
+
+body.wood-theme #myBoard .notation-322f9 {
+    color: #fff0bd;
+    text-shadow: 0 1px 2px #3b2619;
+}
+
+body.wood-theme #myBoard .square-55d63 {
+    border: 1px solid rgba(83, 50, 31, 0.12);
+}
