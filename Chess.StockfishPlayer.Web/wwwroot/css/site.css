@@ -599,6 +599,10 @@ a:focus-visible {
         display: block;
     }
 
+    .board-card .serious-analysis {
+        margin-top: 12px;
+    }
+
     .card-footnote {
         margin-top: 22px;
     }

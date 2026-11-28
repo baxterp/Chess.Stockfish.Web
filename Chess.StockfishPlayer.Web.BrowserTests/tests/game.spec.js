@@ -78,12 +78,9 @@ test('uses selected Elo per request', async ({ page }) => {
 	await page.getByRole('link', { name: /Medium - 2200 Elo/ }).click();
 	await page.getByRole('button', { name: /Start game/ }).click();
 	await expect(page.getByText('Game started. You are White.')).toBeVisible();
-	let receivedElo;
-	page.once('request', request => {
-		if (request.url().endsWith('/ShowBestMove')) receivedElo = request.postDataJSON().elo;
-	});
+	const bestMoveRequest = page.waitForRequest(request => request.url().endsWith('/ShowBestMove'));
 	await page.getByRole('button', { name: 'Show best move' }).first().click();
-	await expect.poll(() => receivedElo).toBe(2200);
+	expect((await bestMoveRequest).postDataJSON().elo).toBe(2200);
 });
 
 test('requests full-strength Stockfish for the hardest preset', async ({ page }) => {
@@ -91,12 +88,10 @@ test('requests full-strength Stockfish for the hardest preset', async ({ page })
 	await page.getByRole('link', { name: /Full strength - ~3650 Elo \(estimate\)/ }).click();
 	await page.getByRole('button', { name: /Start game/ }).click();
 	await expect(page.getByText('Game started. You are White.')).toBeVisible();
-	let receivedRequest;
-	page.once('request', request => {
-		if (request.url().endsWith('/ShowBestMove')) receivedRequest = request.postDataJSON();
-	});
+	const bestMoveRequest = page.waitForRequest(request => request.url().endsWith('/ShowBestMove'));
 	await page.getByRole('button', { name: 'Show best move' }).first().click();
-	await expect.poll(() => receivedRequest?.fullStrength).toBe(true);
+	const receivedRequest = (await bestMoveRequest).postDataJSON();
+	expect(receivedRequest.fullStrength).toBe(true);
 	expect(receivedRequest.elo).toBe(1320);
 });
 

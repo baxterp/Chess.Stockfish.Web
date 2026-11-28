@@ -48,20 +48,6 @@
                     <ol id="moveHistory" aria-live="polite"></ol>
                 </section>
 
-                <section class="serious-analysis" aria-labelledby="seriousAnalysisTitle">
-                    <div class="analysis-toggles">
-                        <label class="analysis-toggle">
-                            <input id="seriousAnalysisToggle" type="checkbox" checked />
-                            <span id="seriousAnalysisTitle">Serious Game Analysis</span>
-                        </label>
-                        <label class="analysis-toggle">
-                            <input id="addSarcasmToggle" type="checkbox" />
-                            <span>Add sarcasm</span>
-                        </label>
-                    </div>
-                    <textarea id="seriousAnalysisText" rows="3" readonly aria-live="polite"></textarea>
-                </section>
-
                 <div class="match-status" aria-live="polite">
                     <span class="status-indicator"></span>
                     <span id="divMessage">Difficulty: Easiest - 1320 Elo</span>
@@ -91,6 +77,19 @@
                 <button id="btnShowBestMoveMobile" type="button" onclick="ShowBestMove()" class="btn hint-button show-best-move-button" disabled>
                     Show best move
                 </button>
+                <section class="serious-analysis" aria-labelledby="seriousAnalysisTitle">
+                    <div class="analysis-toggles">
+                        <label class="analysis-toggle">
+                            <input id="seriousAnalysisToggle" type="checkbox" checked />
+                            <span id="seriousAnalysisTitle">Serious Game Analysis</span>
+                        </label>
+                        <label class="analysis-toggle">
+                            <input id="addSarcasmToggle" type="checkbox" />
+                            <span>Add sarcasm</span>
+                        </label>
+                    </div>
+                    <textarea id="seriousAnalysisText" rows="3" readonly aria-live="polite"></textarea>
+                </section>
             </section>
         </div> 
 
