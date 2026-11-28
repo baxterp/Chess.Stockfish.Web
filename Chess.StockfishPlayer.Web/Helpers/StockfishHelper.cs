@@ -13,7 +13,7 @@ namespace Chess.StockfishPlayer.Web.Helpers
             var enginePath = Path.Combine(
                 AppContext.BaseDirectory,
                 "BinaryFiles",
-                "stockfish_20090216_x64.exe");
+                "stockfish-windows-x86-64-universal.exe");
 
             if (!File.Exists(enginePath))
             {
