@@ -351,16 +351,16 @@ a:focus-visible {
 #seriousAnalysisText {
     width: 100%;
     box-sizing: border-box;
-    min-height: 5.5rem;
+    min-height: 7rem;
     max-height: 35vh;
     margin-top: 9px;
     border: 1px solid var(--line);
     border-radius: 9px;
     padding: 10px 12px;
-    color: #514136;
+    color: #30251f;
     background: var(--paper);
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 0.84rem;
+    font-size: 1.01rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
     resize: none;
@@ -541,6 +541,11 @@ a:focus-visible {
     box-shadow: inset 0 0 0 5px rgba(220, 38, 38, 0.98);
 }
 
+#myBoard .square-55d63.stockfish-move-source,
+#myBoard .square-55d63.stockfish-move-destination {
+    box-shadow: inset 0 0 0 5px rgba(37, 99, 235, 0.98);
+}
+
 .loading-overlay-label {
     margin-top: 16px;
     font-family: Georgia, "Times New Roman", serif;
@@ -667,7 +672,7 @@ a:focus-visible {
     }
 
     #seriousAnalysisText {
-        max-height: 30vh;
+        max-height: 36vh;
     }
 }
 

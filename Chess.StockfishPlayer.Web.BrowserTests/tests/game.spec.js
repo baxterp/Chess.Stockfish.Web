@@ -42,6 +42,9 @@ test('supports click-to-move, history, undo and restart', async ({ page }) => {
 	await page.locator('#myBoard .square-e4').click();
 	await expect(page.locator('#moveHistory')).toContainText('e4');
 	await expect(page.locator('#myBoard .square-e5')).toBeVisible();
+	await expect(page.locator('#moveHistory')).toContainText('e5');
+	await expect(page.locator('#myBoard .square-e7')).toHaveClass(/stockfish-move-source/);
+	await expect(page.locator('#myBoard .square-e5')).toHaveClass(/stockfish-move-destination/);
 	await page.getByRole('button', { name: 'Undo turn' }).click();
 	await expect(page.locator('#moveHistory')).toBeEmpty();
 	await page.getByRole('button', { name: 'Restart' }).click();

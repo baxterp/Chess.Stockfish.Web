@@ -207,6 +207,7 @@ function CompletePlayerMove(source, target, promotion) {
           throw new Error('Stockfish returned an illegal move.');
 
         board.position(game.fen());
+        HighlightStockfishMove(computerMove.from, computerMove.to);
         UpdateMoveHistory();
         UpdateGameControls();
         UpdateGameStatus();
@@ -614,10 +615,20 @@ function ResizeSeriousAnalysis() {
 }
 
 function ClearBestMoveHighlight() {
-  document.querySelectorAll('#myBoard .best-move-source, #myBoard .best-move-destination')
+  document.querySelectorAll('#myBoard .best-move-source, #myBoard .best-move-destination, #myBoard .stockfish-move-source, #myBoard .stockfish-move-destination')
     .forEach(function (square) {
-      square.classList.remove('best-move-source', 'best-move-destination');
+      square.classList.remove('best-move-source', 'best-move-destination', 'stockfish-move-source', 'stockfish-move-destination');
     });
+}
+
+function HighlightStockfishMove(source, destination) {
+  ClearBestMoveHighlight();
+  var sourceSquare = document.querySelector('#myBoard .square-' + source);
+  var destinationSquare = document.querySelector('#myBoard .square-' + destination);
+  if (sourceSquare)
+    sourceSquare.classList.add('stockfish-move-source');
+  if (destinationSquare)
+    destinationSquare.classList.add('stockfish-move-destination');
 }
 
 function ClearTouchSelection() {
