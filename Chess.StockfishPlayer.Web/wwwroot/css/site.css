@@ -328,6 +328,12 @@ a:focus-visible {
     margin-top: 16px;
 }
 
+.analysis-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
 .analysis-toggle {
     display: flex;
     align-items: center;

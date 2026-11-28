@@ -102,13 +102,21 @@ test('requests full-strength Stockfish for the hardest preset', async ({ page })
 
 test('shows optional serious game commentary and updates it with moves', async ({ page }) => {
 	const commentary = page.locator('#seriousAnalysisText');
+	const sarcasmToggle = page.getByRole('checkbox', { name: 'Add sarcasm' });
 	let commentaryRequests = 0;
+	const sarcasmModes = [];
 	page.on('request', request => {
-		if (request.url().endsWith('/GenerateCommentary')) commentaryRequests++;
+		if (request.url().endsWith('/GenerateCommentary')) {
+			commentaryRequests++;
+			sarcasmModes.push(request.postDataJSON().addSarcasm);
+		}
 	});
+	const seriousToggle = page.getByRole('checkbox', { name: 'Serious Game Analysis' });
+	await seriousToggle.uncheck();
 	await expect(commentary).toBeHidden();
+	await expect(sarcasmToggle).not.toBeChecked();
 	const requestsWhileDisabled = commentaryRequests;
-	await page.getByRole('checkbox', { name: 'Serious Game Analysis' }).check();
+	await seriousToggle.check();
 	await expect(commentary).toBeVisible();
 	await expect.poll(() => commentary.evaluate(element => element.scrollHeight <= element.clientHeight || getComputedStyle(element).overflowY === 'auto')).toBe(true);
 	await page.locator('#myBoard .square-e2').click();
@@ -117,7 +125,11 @@ test('shows optional serious game commentary and updates it with moves', async (
 	await expect(page.locator('#moveHistory')).toContainText('e4');
 	await expect(commentary).toHaveValue(/Generated quip about e5/);
 	expect(commentaryRequests).toBeGreaterThan(requestsWhileDisabled);
+	expect(sarcasmModes).toContain(false);
+	await sarcasmToggle.check();
+	await expect.poll(() => sarcasmModes.includes(true)).toBe(true);
+	await expect(commentary).toHaveValue(/Generated quip about e5/);
 	expect(await commentary.inputValue()).not.toMatch(/GothamChess|GMHikaru|Anna Cramling|Magnus|Dina Belenkaya|Botez sisters/);
-	await page.getByRole('checkbox', { name: 'Serious Game Analysis' }).uncheck();
+	await seriousToggle.uncheck();
 	await expect(commentary).toBeHidden();
 });

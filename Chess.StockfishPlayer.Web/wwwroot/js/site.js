@@ -529,7 +529,7 @@ function UpdateSeriousAnalysis() {
 
   var currentFen = game.fen();
   var evaluationKey = lastEvaluation ? lastEvaluation.type + ':' + lastEvaluation.value : 'unknown';
-  var commentaryKey = currentFen + '|' + evaluationKey;
+  var commentaryKey = currentFen + '|' + evaluationKey + '|' + $('#addSarcasmToggle').prop('checked');
   if (commentaryKey === lastCommentaryKey)
     return;
 
@@ -570,7 +570,12 @@ function RequestAiCommentary(fen, commentaryKey) {
       'Accept': 'application/json',
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ move: lastMove, evaluation: evaluation, gameState: gameState })
+    body: JSON.stringify({
+      move: lastMove,
+      evaluation: evaluation,
+      gameState: gameState,
+      addSarcasm: $('#addSarcasmToggle').prop('checked')
+    })
   })
     .then(function (res) {
       if (!res.ok)
@@ -657,6 +662,12 @@ $(function () {
     $('#seriousAnalysisText').prop('hidden', !this.checked);
     if (this.checked)
       UpdateSeriousAnalysis();
+  });
+  $('#addSarcasmToggle').on('change', function () {
+    if ($('#seriousAnalysisToggle').prop('checked')) {
+      lastCommentaryKey = null;
+      UpdateSeriousAnalysis();
+    }
   });
   $('#seriousAnalysisText').prop('hidden', !$('#seriousAnalysisToggle').prop('checked'));
   $('#promotionDialog').on('keydown', function (event) {

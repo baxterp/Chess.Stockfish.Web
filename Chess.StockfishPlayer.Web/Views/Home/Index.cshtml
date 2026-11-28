@@ -49,10 +49,16 @@
                 </section>
 
                 <section class="serious-analysis" aria-labelledby="seriousAnalysisTitle">
-                    <label class="analysis-toggle">
-                        <input id="seriousAnalysisToggle" type="checkbox" checked />
-                        <span id="seriousAnalysisTitle">Serious Game Analysis</span>
-                    </label>
+                    <div class="analysis-toggles">
+                        <label class="analysis-toggle">
+                            <input id="seriousAnalysisToggle" type="checkbox" checked />
+                            <span id="seriousAnalysisTitle">Serious Game Analysis</span>
+                        </label>
+                        <label class="analysis-toggle">
+                            <input id="addSarcasmToggle" type="checkbox" />
+                            <span>Add sarcasm</span>
+                        </label>
+                    </div>
                     <textarea id="seriousAnalysisText" rows="3" readonly aria-live="polite"></textarea>
                 </section>
 
