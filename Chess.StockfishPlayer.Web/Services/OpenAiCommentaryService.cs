@@ -1,7 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Chess.StockfishPlayer.Web.Models;
 
 namespace Chess.StockfishPlayer.Web.Services
@@ -31,13 +30,13 @@ namespace Chess.StockfishPlayer.Web.Services
             if (string.IsNullOrWhiteSpace(apiKey))
                 return null;
 
-            var model = configuration["OpenAI:Model"] ?? "gpt-5-nano";
+            var model = configuration["OpenAI:Model"] ?? "gpt-5.2";
             using var message = new HttpRequestMessage(HttpMethod.Post, "responses");
             message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
             message.Content = JsonContent.Create(new
             {
                 model,
-                instructions = "Write one short, sharp, playful chess commentary quip about the current move and position. Be sarcastic and gently roast the player, not personal traits. If mentioning public chess streamers, keep it light and focused on public chess or streaming styles. Never use slurs, profanity, threats, or personal attacks. Do not invent facts. Return only the commentary sentence, at most 50 words.",
+                instructions = "Analyze only the current chess position, the latest move, and the supplied evaluation/game state. Give one concise, very sarcastic comment directed at the player's chess decision or on-board strategy. Explain the positional consequence when relevant, then deliver a sharp but playful jab at the player's move—not their personal traits or identity. Do not mention streamers, public figures, or unrelated topics. Do not invent moves, threats, or evaluation details beyond the supplied position data. Never use slurs, profanity, threats, or personal attacks. Return only the commentary, at most 50 words.",
                 input = $"Latest move: {Limit(request.Move, 40)}\nPosition evaluation: {Limit(request.Evaluation, 40)}\nGame state: {Limit(request.GameState, 80)}",
                 max_output_tokens = 80
             });

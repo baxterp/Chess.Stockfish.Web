@@ -13,8 +13,6 @@ var selectedSquare = null;
 var divMessage = null;
 var promotionPending = false;
 var lastEvaluation = null;
-var commentaryIndex = 0;
-var personalityJokeIndex = 0;
 var lastCommentaryKey = null;
 var commentaryRequestId = 0;
 
@@ -536,88 +534,8 @@ function UpdateSeriousAnalysis() {
     return;
 
   lastCommentaryKey = commentaryKey;
-  var moveCount = game.history().length;
-  var evaluation = lastEvaluation;
-  var material = game.board().flat().filter(Boolean).length;
-  var line;
-
-  if (!gameStarted) {
-    line = 'The board is ready. At last, a position neither side has managed to ruin.';
-  } else if (game.in_checkmate()) {
-    line = game.turn() === 'w'
-      ? 'Checkmate. Your king has resigned from the committee, effective immediately.'
-      : 'Checkmate. Congratulations on defeating an engine that was kind enough to let you participate.';
-  } else if (game.in_draw()) {
-    line = 'A draw. A bold agreement that neither side did quite enough to deserve the win.';
-  } else if (game.in_check()) {
-    line = game.turn() === 'w'
-      ? 'Your king is in check. The security detail has apparently been replaced by decorative pieces.'
-      : 'Stockfish is in check. Please allow the machine a moment to update its confidence.';
-  } else if (evaluation && evaluation.type === 'mate') {
-    line = evaluation.value > 0
-      ? 'Stockfish sees forced mate for White. Try not to turn a forced win into an exciting anecdote.'
-      : 'Stockfish sees forced mate for Black. White can still make the resignation suitably dramatic.';
-  } else if (evaluation && evaluation.type === 'cp' && evaluation.value < -180) {
-    line = moveCount > 0
-      ? 'After ' + game.history({ verbose: true }).slice(-1)[0].san + ', White is down ' + Math.abs((evaluation.value / 100).toFixed(1)) + ' pawns. A bold donation to Black’s cause.'
-      : 'White is down ' + Math.abs((evaluation.value / 100).toFixed(1)) + ' pawns. The opening has been going on for one move and already needs supervision.';
-  } else if (evaluation && evaluation.type === 'cp' && evaluation.value > 180) {
-    line = moveCount > 0 && game.history({ verbose: true }).slice(-1)[0].color === 'w'
-      ? 'Your move ' + game.history({ verbose: true }).slice(-1)[0].san + ' left White ahead. Please remain calm; consistency has not yet been demonstrated.'
-      : 'White is ahead. Stockfish is now monitoring the player for signs of overconfidence.';
-  } else if (moveCount > 0) {
-    var lastMove = game.history({ verbose: true }).slice(-1)[0];
-    if (lastMove.color === 'w') {
-      if (evaluation && evaluation.type === 'cp' && evaluation.value < -100) {
-        line = 'You played ' + lastMove.san + '. Stockfish’s evaluation has filed a complaint: White is down ' + Math.abs((evaluation.value / 100).toFixed(1)) + ' pawns. Bold strategy.';
-      } else if (evaluation && evaluation.type === 'cp' && evaluation.value > 100) {
-        line = 'You played ' + lastMove.san + ', and the position improved. Don’t worry, Stockfish is checking whether that was intentional.';
-      } else if (lastMove.captured) {
-        line = 'You played ' + lastMove.san + ' and captured a piece. A rare moment of taking something from the opponent instead of from the evaluation bar.';
-      } else {
-        line = 'You played ' + lastMove.san + '. The position is still equal, so your mistakes are at least being shared.';
-      }
-    } else {
-      line = 'Stockfish replied ' + lastMove.san + '. Your previous move has been added to the folder marked “avoidable.”';
-    }
-  } else if (moveCount === 0) {
-    line = 'The opening position is equal. Enjoy this brief window before the blame becomes specific.';
-  } else if (material <= 8) {
-    line = 'The board is nearly empty. The surviving pieces would like hazard pay.';
-  } else {
-    var lines = [
-      'The position remains playable, which is chess notation for “we’ll postpone the consequences.”',
-      'A respectable sequence of moves. The bar for respectability remains conveniently low.',
-      'The evaluation is steady. Even the pieces seem unsure what all that activity was for.',
-      'There is a plan here somewhere. It has chosen to remain confidential.',
-      'Both sides are maneuvering. “Maneuvering” is a flattering term for moving things around.',
-      'No decisive blunder yet. The game is clearly saving its best material for later.',
-      'The position is balanced, and both players are working hard to dispute that finding.',
-      'A subtle strategic battle is unfolding. Subtle enough that nobody can explain it.'
-    ];
-    line = lines[commentaryIndex % lines.length];
-    commentaryIndex++;
-  }
-
-  if (moveCount > 0) {
-    var personalityJokes = [
-      'GothamChess could turn that move into a 20-minute recap, three thumbnail faces, and a tasteful reminder that you missed the tactic.',
-      'GMHikaru would have played that in bullet before you finished deciding which square the knight lives on.',
-      'Anna Cramling could make this position charming. The position itself is making a strong case for an editor.',
-      'Magnus would grind this endgame until the position confessed. You appear to be negotiating with the clock instead.',
-      'Dina Belenkaya would deliver the reaction with perfect timing; your move delivered the punchline first.',
-      'The Botez sisters could turn this blunder into a memorable stream moment. You have supplied the blunder; the production value is pending.',
-      'GothamChess would call that a “one-move lesson.” Congratulations on volunteering as the example.',
-      'Even GMHikaru’s speedrun would pause here—mostly to let the evaluation bar finish laughing.',
-      'The Botez sisters have made sharper sacrifices for content. This one seems to have misplaced both the compensation and the content.'
-    ];
-    line += ' ' + personalityJokes[personalityJokeIndex % personalityJokes.length];
-    personalityJokeIndex++;
-  }
-
-  $('#seriousAnalysisText').val(line);
-  ResizeSeriousAnalysis();
-  RequestAiCommentary(currentFen, commentaryKey, line);
+  $('#seriousAnalysisText').val('');
+  RequestAiCommentary(currentFen, commentaryKey);
 }
 
 function ClearSeriousAnalysisForNextMove() {
@@ -629,7 +547,7 @@ function ClearSeriousAnalysisForNextMove() {
   }
 }
 
-function RequestAiCommentary(fen, commentaryKey, fallbackLine) {
+function RequestAiCommentary(fen, commentaryKey) {
   var requestId = ++commentaryRequestId;
   var moves = game.history({ verbose: true });
   var lastMove = moves.length ? moves[moves.length - 1].san : 'Game start';
@@ -667,11 +585,14 @@ function RequestAiCommentary(fen, commentaryKey, fallbackLine) {
       if (result && typeof result.commentary === 'string' && result.commentary.trim()) {
         $('#seriousAnalysisText').val(result.commentary.trim());
         ResizeSeriousAnalysis();
+      } else {
+        $('#seriousAnalysisText').val('ChatGPT did not return a commentary response.');
       }
     })
     .catch(function () {
       if (requestId === commentaryRequestId && fen === game.fen() && commentaryKey === lastCommentaryKey)
-        $('#seriousAnalysisText').val(fallbackLine);
+        $('#seriousAnalysisText').val('ChatGPT commentary is unavailable right now.');
+      ResizeSeriousAnalysis();
     });
 }
 
@@ -737,6 +658,7 @@ $(function () {
     if (this.checked)
       UpdateSeriousAnalysis();
   });
+  $('#seriousAnalysisText').prop('hidden', !$('#seriousAnalysisToggle').prop('checked'));
   $('#promotionDialog').on('keydown', function (event) {
     if (event.key === 'Escape') {
       $('#promotionDialog').prop('hidden', true).removeData('pending-move');

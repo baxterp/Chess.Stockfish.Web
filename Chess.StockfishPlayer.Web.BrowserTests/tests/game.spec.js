@@ -117,6 +117,7 @@ test('shows optional serious game commentary and updates it with moves', async (
 	await expect(page.locator('#moveHistory')).toContainText('e4');
 	await expect(commentary).toHaveValue(/Generated quip about e5/);
 	expect(commentaryRequests).toBeGreaterThan(requestsWhileDisabled);
+	expect(await commentary.inputValue()).not.toMatch(/GothamChess|GMHikaru|Anna Cramling|Magnus|Dina Belenkaya|Botez sisters/);
 	await page.getByRole('checkbox', { name: 'Serious Game Analysis' }).uncheck();
 	await expect(commentary).toBeHidden();
 });
