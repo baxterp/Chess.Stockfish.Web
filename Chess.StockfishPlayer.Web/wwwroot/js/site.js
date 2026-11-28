@@ -498,7 +498,7 @@ function UpdateEvaluation(result) {
 
   if (!result || typeof result.evaluationValue !== 'number' || !result.evaluationType) {
     $('#evaluationLabel').text('--');
-    $('#evaluationFill').css('height', '50%');
+    $('#evaluationFill').css('--evaluation-percent', '50%');
     $('#evaluationBar').attr('aria-valuenow', '50');
     UpdateSeriousAnalysis();
     return;
@@ -518,7 +518,7 @@ function UpdateEvaluation(result) {
 
   var whitePercent = Math.max(3, Math.min(97, 50 + normalizedScore * 47));
   $('#evaluationLabel').text(label);
-  $('#evaluationFill').css('height', whitePercent + '%');
+  $('#evaluationFill').css('--evaluation-percent', whitePercent + '%');
   $('#evaluationBar').attr('aria-valuenow', whitePercent.toFixed(0));
   UpdateSeriousAnalysis();
 }

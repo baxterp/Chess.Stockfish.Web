@@ -54,7 +54,7 @@ a:focus-visible {
 }
 
 .game-page {
-    padding: clamp(42px, 7vw, 88px) 0 72px;
+    padding: clamp(20px, 4vw, 48px) 0 72px;
 }
 
 .hero-heading {
@@ -503,7 +503,7 @@ a:focus-visible {
     right: 0;
     bottom: 0;
     left: 0;
-    height: 50%;
+    height: var(--evaluation-percent, 50%);
     background: #fbf7f0;
     transition: height 220ms ease;
 }
@@ -566,7 +566,7 @@ a:focus-visible {
     background: var(--board-walnut);
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 991.98px) {
     .game-page {
         padding-top: 42px;
         padding-bottom: 45px;
@@ -584,7 +584,43 @@ a:focus-visible {
 
     .game-layout {
         grid-template-columns: minmax(0, 1fr);
-        max-width: 560px;
+        max-width: none;
+    }
+
+    .board-card {
+        padding: clamp(12px, 2vw, 20px);
+    }
+
+    .board-frame {
+        padding: 6px;
+    }
+
+    .board-with-evaluation {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    #myBoard {
+        grid-row: 2;
+    }
+
+    .evaluation-label {
+        grid-row: 1;
+        text-align: right;
+    }
+
+    .evaluation-bar {
+        grid-row: 3;
+        height: 8px;
+        min-height: 8px;
+    }
+
+    .evaluation-fill {
+        top: 0;
+        right: auto;
+        bottom: 0;
+        width: var(--evaluation-percent, 50%);
+        height: auto;
     }
 
     .control-card {
@@ -619,12 +655,11 @@ a:focus-visible {
     }
 
     .board-card {
-        padding: 16px;
+        padding: 12px;
     }
 
     .board-with-evaluation {
-        grid-template-columns: 12px 42px minmax(0, 1fr);
-        gap: 6px;
+        gap: 3px;
     }
 
     .evaluation-label {
