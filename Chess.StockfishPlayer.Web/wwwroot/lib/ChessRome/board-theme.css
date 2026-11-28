@@ -1,38 +1,53 @@
-/* Original Roman forum palette: travertine, terracotta, and oxidized bronze. */
+/* Bright Roman forum palette: pale travertine, sunlit limestone, and polished bronze. */
 body.roman-theme #myBoard .white-1e1d7 {
     background:
-        repeating-linear-gradient(135deg, rgba(255, 247, 220, 0.16) 0 3px, transparent 3px 9px),
-        linear-gradient(145deg, #fff1cf, #d7b979) !important;
+        repeating-linear-gradient(135deg, rgba(255, 255, 245, 0.24) 0 3px, transparent 3px 10px),
+        linear-gradient(145deg, #fff9df, #ead5a5) !important;
 }
 
 body.roman-theme #myBoard .black-3c85d {
     background:
-        radial-gradient(circle at 70% 20%, rgba(207, 119, 69, 0.22), transparent 38%),
-        linear-gradient(145deg, #a84f38, #663128) !important;
+        radial-gradient(circle at 70% 20%, rgba(255, 221, 154, 0.20), transparent 42%),
+        linear-gradient(145deg, #d49a62, #ae7548) !important;
 }
 
 body.roman-theme #myBoard .piece-417db {
-    filter: drop-shadow(0 3px 2px rgba(48, 27, 18, 0.72));
+    filter:
+        drop-shadow(0 2px 1px rgba(61, 38, 22, 0.82))
+        drop-shadow(0 0 2px rgba(255, 246, 205, 0.24));
 }
 
 body.roman-theme #myBoard {
-    border: 3px solid #7b4a2d;
-    outline: 1px solid #d9a85b;
+    border: 3px solid #b78550;
+    outline: 1px solid #f1cf86;
     outline-offset: -7px;
-    background: #5d3928;
+    background: #aa7a4e;
     box-shadow:
-        0 0 0 2px #a97640,
-        0 14px 32px rgba(78, 41, 27, 0.38),
-        0 0 22px rgba(213, 168, 91, 0.22);
+        0 0 0 2px #d0a866,
+        0 14px 32px rgba(78, 41, 27, 0.28),
+        0 0 22px rgba(242, 205, 132, 0.28);
 }
 
 body.roman-theme #myBoard .notation-322f9 {
-    color: #f7e8b7;
-    text-shadow: 0 1px 2px #4c2d20;
+    color: #fff6d4;
+    text-shadow: 0 1px 2px #5f442d, 0 0 3px rgba(74, 46, 28, 0.55);
 }
 
 body.roman-theme #myBoard .square-55d63 {
-    border: 1px solid rgba(98, 63, 38, 0.10);
+    border: 1px solid rgba(121, 81, 44, 0.12);
+}
+
+body.roman-theme #myBoard .square-55d63:nth-child(odd) {
+    box-shadow: inset 0 0 18px rgba(255, 248, 218, 0.04);
+}
+
+body.roman-theme #myBoard .square-55d63:nth-child(even) {
+    box-shadow: inset 0 0 16px rgba(255, 216, 151, 0.08);
+}
+
+body.roman-theme #myBoard .piece-417db[src*="b"] {
+    outline: 1px solid rgba(255, 239, 194, 0.20);
+    outline-offset: -2px;
 }
 
 body.roman-theme #myBoard .stockfish-move-source,

@@ -1,17 +1,51 @@
-/* Original neon-noir sunset board theme. Include after chessboard-1.0.0.css. */
+/* Bright neon-sunset board theme with strong contrast for both piece sets. */
 body.neon-noir-theme #myBoard .white-1e1d7 {
-    background: linear-gradient(145deg, #ffe8c7, #f8b96f) !important;
+    background:
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 10px),
+        linear-gradient(145deg, #fff1b9, #f6b96b) !important;
 }
 
 body.neon-noir-theme #myBoard .black-3c85d {
-    background: linear-gradient(145deg, #39263d, #211d35) !important;
+    background:
+        radial-gradient(circle at 72% 24%, rgba(255, 199, 118, 0.30), transparent 38%),
+        linear-gradient(145deg, #b66d84, #7e5d86) !important;
 }
 
 body.neon-noir-theme #myBoard .piece-417db {
-    filter: drop-shadow(0 3px 2px rgba(13, 11, 24, 0.6));
+    filter:
+        drop-shadow(0 3px 2px rgba(33, 23, 45, 0.78))
+        drop-shadow(0 0 2px rgba(255, 225, 158, 0.20));
 }
 
 body.neon-noir-theme #myBoard {
-    border: 2px solid #ff6d8d;
-    box-shadow: 0 0 12px rgba(255, 87, 136, 0.4), 0 0 28px rgba(90, 225, 255, 0.18);
+    border: 3px solid #f58d9c;
+    outline: 1px solid #7fd8dc;
+    outline-offset: -7px;
+    background: #9d6c76;
+    box-shadow:
+        0 0 0 2px rgba(119, 76, 112, 0.78),
+        0 14px 34px rgba(70, 44, 74, 0.32),
+        0 0 22px rgba(255, 164, 164, 0.28);
+}
+
+body.neon-noir-theme #myBoard .notation-322f9 {
+    color: #fff4ca;
+    text-shadow: 0 1px 2px #5d3b55, 0 0 3px rgba(79, 48, 67, 0.55);
+}
+
+body.neon-noir-theme #myBoard .square-55d63 {
+    border: 1px solid rgba(88, 53, 83, 0.10);
+}
+
+body.neon-noir-theme #myBoard .square-55d63:nth-child(odd) {
+    box-shadow: inset 0 0 16px rgba(255, 249, 205, 0.09);
+}
+
+body.neon-noir-theme #myBoard .square-55d63:nth-child(even) {
+    box-shadow: inset 0 0 16px rgba(255, 187, 119, 0.10);
+}
+
+body.neon-noir-theme #myBoard .piece-417db[src*="b"] {
+    outline: 1px solid rgba(255, 225, 169, 0.22);
+    outline-offset: -2px;
 }
