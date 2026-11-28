@@ -2,6 +2,7 @@ using Chess.StockfishPlayer.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using Chess.StockfishPlayer.Web.Helpers;
+using Chess.StockfishPlayer.Web.Services;
 
 
 namespace Chess.StockfishPlayer.Web.Controllers
@@ -10,9 +11,11 @@ namespace Chess.StockfishPlayer.Web.Controllers
     public class HomeController : Controller
     {
         private readonly StockfishHelper stockfishHelper;
-        public HomeController(StockfishHelper stockfishHelper)
+        private readonly OpenAiCommentaryService commentaryService;
+        public HomeController(StockfishHelper stockfishHelper, OpenAiCommentaryService commentaryService)
         {
             this.stockfishHelper = stockfishHelper;
+            this.commentaryService = commentaryService;
         }
 
         [Route("")]
@@ -44,6 +47,18 @@ namespace Chess.StockfishPlayer.Web.Controllers
 
             var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo, request.FullStrength);
             return Json(result);
+        }
+
+        [HttpPost]
+        [Route("GenerateCommentary")]
+        public async Task<IActionResult> GenerateCommentary([FromBody] CommentaryRequest? request, CancellationToken cancellationToken)
+        {
+            if (request is null || string.IsNullOrWhiteSpace(request.Move) || request.Move.Length > 40 ||
+                request.Evaluation?.Length > 40 || request.GameState?.Length > 80)
+                return BadRequest("Commentary input is invalid or too long.");
+
+            var commentary = await commentaryService.GenerateAsync(request, cancellationToken);
+            return Json(new CommentaryResponse { Commentary = commentary });
         }
 
         [HttpPost]

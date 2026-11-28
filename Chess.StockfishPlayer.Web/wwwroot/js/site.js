@@ -15,6 +15,8 @@ var promotionPending = false;
 var lastEvaluation = null;
 var commentaryIndex = 0;
 var personalityJokeIndex = 0;
+var lastCommentaryKey = null;
+var commentaryRequestId = 0;
 
 function ShowEmptyBoard() {
   board = Chessboard('myBoard'); // Empty chess board
@@ -527,6 +529,13 @@ function UpdateSeriousAnalysis() {
   if (!$('#seriousAnalysisToggle').prop('checked'))
     return;
 
+  var currentFen = game.fen();
+  var evaluationKey = lastEvaluation ? lastEvaluation.type + ':' + lastEvaluation.value : 'unknown';
+  var commentaryKey = currentFen + '|' + evaluationKey;
+  if (commentaryKey === lastCommentaryKey)
+    return;
+
+  lastCommentaryKey = commentaryKey;
   var moveCount = game.history().length;
   var evaluation = lastEvaluation;
   var material = game.board().flat().filter(Boolean).length;
@@ -608,13 +617,62 @@ function UpdateSeriousAnalysis() {
 
   $('#seriousAnalysisText').val(line);
   ResizeSeriousAnalysis();
+  RequestAiCommentary(currentFen, commentaryKey, line);
 }
 
 function ClearSeriousAnalysisForNextMove() {
   if ($('#seriousAnalysisToggle').prop('checked')) {
+    commentaryRequestId++;
+    lastCommentaryKey = null;
     $('#seriousAnalysisText').val('');
     ResizeSeriousAnalysis();
   }
+}
+
+function RequestAiCommentary(fen, commentaryKey, fallbackLine) {
+  var requestId = ++commentaryRequestId;
+  var moves = game.history({ verbose: true });
+  var lastMove = moves.length ? moves[moves.length - 1].san : 'Game start';
+  var evaluation = lastEvaluation
+    ? lastEvaluation.type === 'mate'
+      ? 'White perspective: mate in ' + lastEvaluation.value
+      : 'White perspective: ' + (lastEvaluation.value / 100).toFixed(2) + ' pawns'
+    : 'Not yet available';
+  var gameState = game.in_checkmate()
+    ? 'Checkmate'
+    : game.in_draw()
+      ? 'Draw'
+      : game.in_check()
+        ? 'Check; ' + (game.turn() === 'w' ? 'White' : 'Black') + ' to move'
+        : (game.turn() === 'w' ? 'White' : 'Black') + ' to move';
+
+  fetch('/GenerateCommentary', {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ move: lastMove, evaluation: evaluation, gameState: gameState })
+  })
+    .then(function (res) {
+      if (!res.ok)
+        throw new Error('Commentary request failed.');
+      return res.json();
+    })
+    .then(function (result) {
+      if (requestId !== commentaryRequestId || fen !== game.fen() ||
+          commentaryKey !== lastCommentaryKey || !$('#seriousAnalysisToggle').prop('checked'))
+        return;
+
+      if (result && typeof result.commentary === 'string' && result.commentary.trim()) {
+        $('#seriousAnalysisText').val(result.commentary.trim());
+        ResizeSeriousAnalysis();
+      }
+    })
+    .catch(function () {
+      if (requestId === commentaryRequestId && fen === game.fen() && commentaryKey === lastCommentaryKey)
+        $('#seriousAnalysisText').val(fallbackLine);
+    });
 }
 
 function ResizeSeriousAnalysis() {

@@ -3,6 +3,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<Chess.StockfishPlayer.Web.Helpers.StockfishHelper>();
+builder.Services.AddHttpClient<Chess.StockfishPlayer.Web.Services.OpenAiCommentaryService>();
 
 var app = builder.Build();
 

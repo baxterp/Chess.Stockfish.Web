@@ -21,6 +21,13 @@ test.beforeEach(async ({ page }) => {
 	await page.route('**/EvaluatePosition', async route => {
 		await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ bestMove: 'e2-e4', evaluationType: 'cp', evaluationValue: 18 }) });
 	});
+	await page.route('**/GenerateCommentary', async route => {
+		const request = route.request().postDataJSON();
+		await route.fulfill({
+			contentType: 'application/json',
+			body: JSON.stringify({ commentary: 'Generated quip about ' + request.move + '. The player has provided excellent material.' })
+		});
+	});
 	await page.goto('/');
 	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength')) {
 		await page.getByRole('button', { name: /Start game/ }).click();
@@ -95,33 +102,21 @@ test('requests full-strength Stockfish for the hardest preset', async ({ page })
 
 test('shows optional serious game commentary and updates it with moves', async ({ page }) => {
 	const commentary = page.locator('#seriousAnalysisText');
+	let commentaryRequests = 0;
+	page.on('request', request => {
+		if (request.url().endsWith('/GenerateCommentary')) commentaryRequests++;
+	});
 	await expect(commentary).toBeHidden();
+	const requestsWhileDisabled = commentaryRequests;
 	await page.getByRole('checkbox', { name: 'Serious Game Analysis' }).check();
 	await expect(commentary).toBeVisible();
 	await expect.poll(() => commentary.evaluate(element => element.scrollHeight <= element.clientHeight || getComputedStyle(element).overflowY === 'auto')).toBe(true);
-	const initialComment = await commentary.inputValue();
 	await page.locator('#myBoard .square-e2').click();
 	await page.locator('#myBoard .square-e4').click();
 	await expect(commentary).toHaveValue('');
-	await page.evaluate(() => {
-		window.commentaryUpdates = [];
-		const textarea = document.getElementById('seriousAnalysisText');
-		const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
-		Object.defineProperty(textarea, 'value', {
-			get: () => valueDescriptor.get.call(textarea),
-			set: value => {
-				window.commentaryUpdates.push(value);
-				valueDescriptor.set.call(textarea, value);
-			}
-		});
-	});
 	await expect(page.locator('#moveHistory')).toContainText('e4');
-	await expect(commentary).not.toHaveValue(initialComment);
-	await expect(commentary).toHaveValue(/Stockfish replied e5/);
-	const commentaryUpdates = await page.evaluate(() => window.commentaryUpdates);
-	expect(commentaryUpdates.some(line => line.includes('You played e4'))).toBe(true);
-	expect(commentaryUpdates.some(line => line.includes('Stockfish replied e5'))).toBe(true);
-	expect(commentaryUpdates.every(line => /GothamChess|GMHikaru|Anna Cramling|Magnus|Dina Belenkaya|Botez sisters/.test(line))).toBe(true);
+	await expect(commentary).toHaveValue(/Generated quip about e5/);
+	expect(commentaryRequests).toBeGreaterThan(requestsWhileDisabled);
 	await page.getByRole('checkbox', { name: 'Serious Game Analysis' }).uncheck();
 	await expect(commentary).toBeHidden();
 });

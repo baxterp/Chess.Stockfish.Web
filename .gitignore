@@ -361,3 +361,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+/Chess.StockfishPlayer.Web/appsettings.json
+/Chess.StockfishPlayer.Web/appsettings.Development.json
