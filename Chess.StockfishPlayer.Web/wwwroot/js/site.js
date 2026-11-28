@@ -592,11 +592,15 @@ function UpdateSeriousAnalysis() {
 
   if (moveCount > 0) {
     var personalityJokes = [
-      'GothamChess would give that move a dramatic recap title and three increasingly concerned facial expressions.',
-      'GMHikaru might have found that in bullet; the rest of us are still locating the mouse.',
-      'Anna Cramling could probably make this position look cheerful. The pieces are not matching her energy.',
-      'Magnus would be happy to play this endgame for hours. Your clock has declined the invitation.',
-      'Dina Belenkaya would have a playful reaction ready; this position is still workshopping its punchline.'
+      'GothamChess could turn that move into a 20-minute recap, three thumbnail faces, and a tasteful reminder that you missed the tactic.',
+      'GMHikaru would have played that in bullet before you finished deciding which square the knight lives on.',
+      'Anna Cramling could make this position charming. The position itself is making a strong case for an editor.',
+      'Magnus would grind this endgame until the position confessed. You appear to be negotiating with the clock instead.',
+      'Dina Belenkaya would deliver the reaction with perfect timing; your move delivered the punchline first.',
+      'The Botez sisters could turn this blunder into a memorable stream moment. You have supplied the blunder; the production value is pending.',
+      'GothamChess would call that a “one-move lesson.” Congratulations on volunteering as the example.',
+      'Even GMHikaru’s speedrun would pause here—mostly to let the evaluation bar finish laughing.',
+      'The Botez sisters have made sharper sacrifices for content. This one seems to have misplaced both the compensation and the content.'
     ];
     line += ' ' + personalityJokes[personalityJokeIndex % personalityJokes.length];
     personalityJokeIndex++;

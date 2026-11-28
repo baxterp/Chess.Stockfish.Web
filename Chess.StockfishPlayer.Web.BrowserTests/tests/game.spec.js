@@ -121,7 +121,7 @@ test('shows optional serious game commentary and updates it with moves', async (
 	const commentaryUpdates = await page.evaluate(() => window.commentaryUpdates);
 	expect(commentaryUpdates.some(line => line.includes('You played e4'))).toBe(true);
 	expect(commentaryUpdates.some(line => line.includes('Stockfish replied e5'))).toBe(true);
-	expect(commentaryUpdates.every(line => /GothamChess|GMHikaru|Anna Cramling|Magnus|Dina Belenkaya/.test(line))).toBe(true);
+	expect(commentaryUpdates.every(line => /GothamChess|GMHikaru|Anna Cramling|Magnus|Dina Belenkaya|Botez sisters/.test(line))).toBe(true);
 	await page.getByRole('checkbox', { name: 'Serious Game Analysis' }).uncheck();
 	await expect(commentary).toBeHidden();
 });
