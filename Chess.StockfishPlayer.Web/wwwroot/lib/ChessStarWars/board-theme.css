@@ -1,17 +1,38 @@
-/* Original galactic sci-fi board theme. */
+/* Original cold-starship sci-fi board theme. */
 body.galactic-theme #myBoard .white-1e1d7 {
-    background: linear-gradient(145deg, #d8f6ff, #76bad4) !important;
+    background:
+        linear-gradient(90deg, transparent 49%, rgba(255, 190, 90, 0.12) 50%, transparent 51%),
+        repeating-linear-gradient(0deg, rgba(225, 240, 255, 0.07) 0 2px, transparent 2px 8px),
+        linear-gradient(145deg, #dce4ea, #8297a3) !important;
 }
 
 body.galactic-theme #myBoard .black-3c85d {
-    background: linear-gradient(145deg, #252443, #111426) !important;
+    background:
+        radial-gradient(circle at 50% 50%, rgba(255, 180, 70, 0.14) 0 4%, transparent 5%),
+        repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 7px),
+        linear-gradient(145deg, #27313a, #0d1118) !important;
 }
 
 body.galactic-theme #myBoard .piece-417db {
-    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.72));
+    filter: drop-shadow(0 4px 3px rgba(2, 8, 15, 0.82));
 }
 
 body.galactic-theme #myBoard {
-    border: 2px solid #65e7f2;
-    box-shadow: 0 0 14px rgba(101, 231, 242, 0.42), 0 0 30px rgba(142, 113, 255, 0.2);
+    border: 3px solid #788894;
+    outline: 1px solid #ffb44f;
+    outline-offset: -7px;
+    background: #111820;
+    box-shadow:
+        0 0 0 2px #334350,
+        0 14px 34px rgba(5, 10, 16, 0.58),
+        0 0 20px rgba(255, 180, 79, 0.18);
+}
+
+body.galactic-theme #myBoard .notation-322f9 {
+    color: #f1bd67;
+    text-shadow: 0 1px 2px #050810;
+}
+
+body.galactic-theme #myBoard .square-55d63 {
+    border: 1px solid rgba(135, 160, 178, 0.08);
 }

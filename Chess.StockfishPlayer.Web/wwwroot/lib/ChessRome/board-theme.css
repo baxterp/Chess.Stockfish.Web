@@ -1,17 +1,46 @@
-/* Original ancient Roman-inspired marble and bronze board theme. */
+/* Original Roman forum palette: travertine, terracotta, and oxidized bronze. */
 body.roman-theme #myBoard .white-1e1d7 {
-    background: linear-gradient(145deg, #f3e5c7, #c8b58c) !important;
+    background:
+        repeating-linear-gradient(135deg, rgba(255, 247, 220, 0.16) 0 3px, transparent 3px 9px),
+        linear-gradient(145deg, #fff1cf, #d7b979) !important;
 }
 
 body.roman-theme #myBoard .black-3c85d {
-    background: linear-gradient(145deg, #665044, #342c2b) !important;
+    background:
+        radial-gradient(circle at 70% 20%, rgba(207, 119, 69, 0.22), transparent 38%),
+        linear-gradient(145deg, #a84f38, #663128) !important;
 }
 
 body.roman-theme #myBoard .piece-417db {
-    filter: drop-shadow(0 3px 3px rgba(30, 22, 16, 0.62));
+    filter: drop-shadow(0 3px 2px rgba(48, 27, 18, 0.72));
 }
 
 body.roman-theme #myBoard {
-    border: 2px solid #d5aa62;
-    box-shadow: 0 0 14px rgba(213, 170, 98, 0.42), 0 0 28px rgba(139, 54, 43, 0.2);
+    border: 3px solid #7b4a2d;
+    outline: 1px solid #d9a85b;
+    outline-offset: -7px;
+    background: #5d3928;
+    box-shadow:
+        0 0 0 2px #a97640,
+        0 14px 32px rgba(78, 41, 27, 0.38),
+        0 0 22px rgba(213, 168, 91, 0.22);
+}
+
+body.roman-theme #myBoard .notation-322f9 {
+    color: #f7e8b7;
+    text-shadow: 0 1px 2px #4c2d20;
+}
+
+body.roman-theme #myBoard .square-55d63 {
+    border: 1px solid rgba(98, 63, 38, 0.10);
+}
+
+body.roman-theme #myBoard .stockfish-move-source,
+body.roman-theme #myBoard .stockfish-move-destination {
+    box-shadow: inset 0 0 0 5px rgba(42, 96, 135, 0.98) !important;
+}
+
+body.roman-theme #myBoard .best-move-source,
+body.roman-theme #myBoard .best-move-destination {
+    box-shadow: inset 0 0 0 5px rgba(126, 26, 26, 0.98) !important;
 }
