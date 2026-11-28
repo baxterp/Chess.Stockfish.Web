@@ -29,6 +29,16 @@
                     <p class="difficulty-note">Elo presets use Stockfish’s UCI limit (1320–3190). Full strength disables that limit; ~3650 Elo is an estimate.</p>
                 </div>
 
+                <div class="control-group">
+                    <label class="control-label" for="pieceThemeSelect">Chessboard pieces</label>
+                    <select id="pieceThemeSelect" class="form-select difficulty-button" aria-label="Chessboard pieces">
+                        <option value="original" selected>Original design</option>
+                        <option value="neon-noir">GTA VI Design</option>
+                        <option value="galactic">Galactic Sci-Fi Design</option>
+                        <option value="roman">Ancient Roman Design</option>
+                    </select>
+                </div>
+
                 <button id="btnStart" type="button" onclick="StartGame()" class="btn btn-primary start-button">
                     <span>Start game</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </button>

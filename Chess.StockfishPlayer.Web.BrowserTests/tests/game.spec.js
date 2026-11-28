@@ -51,6 +51,45 @@ test('supports click-to-move, history, undo and restart', async ({ page }) => {
 	await expect(page.locator('#myBoard .square-e2')).toBeVisible();
 });
 
+test('defaults to original chess pieces and can switch themes without resetting the game', async ({ page }) => {
+	const themeSelect = page.locator('#pieceThemeSelect');
+	await expect(themeSelect).toHaveValue('original');
+	await expect(page.locator('#myBoard .piece-417db').first()).toHaveAttribute('src', /\/lib\/chessboard\/img\/chesspieces\/wikipedia\/bR\.png$/);
+
+	await page.locator('#myBoard .square-e2').click();
+	await page.locator('#myBoard .square-e4').click();
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	await expect(page.locator('#moveHistory')).toContainText('e5');
+
+	await themeSelect.selectOption('neon-noir');
+	await expect(page.locator('body')).toHaveClass(/neon-noir-theme/);
+	await expect(page.locator('#myBoard .piece-417db').first()).toHaveAttribute('src', /\/lib\/ChessGTA\/pieces\//);
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	await expect(page.locator('#moveHistory')).toContainText('e5');
+	await expect(page.locator('#myBoard .square-e4 img')).toHaveAttribute('src', /\/wP\.svg$/);
+	await expect(page.locator('#myBoard .square-e5 img')).toHaveAttribute('src', /\/bP\.svg$/);
+
+	await themeSelect.selectOption('original');
+	await expect(page.locator('body')).not.toHaveClass(/neon-noir-theme/);
+	await expect(page.locator('#myBoard .square-e4 img')).toHaveAttribute('src', /\/wP\.png$/);
+
+	await themeSelect.selectOption('galactic');
+	await expect(page.locator('body')).toHaveClass(/galactic-theme/);
+	await expect(page.locator('#myBoard .piece-417db').first()).toHaveAttribute('src', /\/lib\/ChessStarWars\/pieces\//);
+	await expect(page.locator('#myBoard .square-e4 img')).toHaveAttribute('src', /\/wP\.svg$/);
+	await expect(page.locator('#myBoard .square-e5 img')).toHaveAttribute('src', /\/bP\.svg$/);
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	await expect(page.locator('#moveHistory')).toContainText('e5');
+
+	await themeSelect.selectOption('roman');
+	await expect(page.locator('body')).toHaveClass(/roman-theme/);
+	await expect(page.locator('#myBoard .piece-417db').first()).toHaveAttribute('src', /\/lib\/ChessRome\/pieces\//);
+	await expect(page.locator('#myBoard .square-e4 img')).toHaveAttribute('src', /\/wP\.svg$/);
+	await expect(page.locator('#myBoard .square-e5 img')).toHaveAttribute('src', /\/bP\.svg$/);
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	await expect(page.locator('#moveHistory')).toContainText('e5');
+});
+
 test('shows best-move highlight and exports PGN', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show best move' }).first().click();
 	await expect(page.locator('#evaluationLabel')).toHaveText('+0.42');

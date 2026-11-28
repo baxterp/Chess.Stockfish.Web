@@ -16,8 +16,42 @@ var lastEvaluation = null;
 var lastCommentaryKey = null;
 var commentaryRequestId = 0;
 
+function CreateChessboard(position, draggable) {
+  var selectedTheme = $('#pieceThemeSelect').val();
+  var pieceTheme = selectedTheme === 'neon-noir'
+    ? '/lib/ChessGTA/pieces/{piece}.svg'
+    : selectedTheme === 'galactic'
+      ? '/lib/ChessStarWars/pieces/{piece}.svg'
+      : selectedTheme === 'roman'
+        ? '/lib/ChessRome/pieces/{piece}.svg'
+        : '/lib/chessboard/img/chesspieces/wikipedia/{piece}.png';
+  var options = {
+    position: position,
+    pieceTheme: pieceTheme
+  };
+
+  if (draggable) {
+    options.draggable = true;
+    options.dropOffBoard = 'snapback';
+    options.onDragStart = onDragStart;
+    options.onDrop = onDrop;
+  }
+
+  return Chessboard('myBoard', options);
+}
+
 function ShowEmptyBoard() {
-  board = Chessboard('myBoard'); // Empty chess board
+  board = CreateChessboard('start', false);
+}
+
+function ChangePieceTheme() {
+  var selectedTheme = $('#pieceThemeSelect').val();
+  document.body.classList.toggle('neon-noir-theme', selectedTheme === 'neon-noir');
+  document.body.classList.toggle('galactic-theme', selectedTheme === 'galactic');
+  document.body.classList.toggle('roman-theme', selectedTheme === 'roman');
+
+  if (board)
+    board = CreateChessboard(game.fen(), gameStarted);
 }
 
 function HideOverlay() {
@@ -69,13 +103,7 @@ function StartGame() {
       game.reset();
       UpdateMoveHistory();
       ClearBestMoveHighlight();
-      board = Chessboard('myBoard', {
-        draggable: true,
-        dropOffBoard: 'snapback',
-        onDragStart: onDragStart,
-        onDrop: onDrop,
-        position: 'start'
-      });
+      board = CreateChessboard('start', true);
       DisableControls();
       $('#btnRestart, #btnUndo, #btnExportPgn').prop('disabled', false);
       UpdateGameControls();
@@ -85,6 +113,7 @@ function StartGame() {
         engineThinking = false;
         $('.show-best-move-button').prop('disabled', false);
       });
+  $('#pieceThemeSelect').on('change', ChangePieceTheme);
     })
     .catch(function () {
       divMessage.html('Could not start the game. Please try again.');

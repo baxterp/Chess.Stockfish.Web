@@ -1,0 +1,17 @@
+/* Original ancient Roman-inspired marble and bronze board theme. */
+body.roman-theme #myBoard .white-1e1d7 {
+    background: linear-gradient(145deg, #f3e5c7, #c8b58c) !important;
+}
+
+body.roman-theme #myBoard .black-3c85d {
+    background: linear-gradient(145deg, #665044, #342c2b) !important;
+}
+
+body.roman-theme #myBoard .piece-417db {
+    filter: drop-shadow(0 3px 3px rgba(30, 22, 16, 0.62));
+}
+
+body.roman-theme #myBoard {
+    border: 2px solid #d5aa62;
+    box-shadow: 0 0 14px rgba(213, 170, 98, 0.42), 0 0 28px rgba(139, 54, 43, 0.2);
+}

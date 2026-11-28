@@ -1,0 +1,17 @@
+/* Original galactic sci-fi board theme. */
+body.galactic-theme #myBoard .white-1e1d7 {
+    background: linear-gradient(145deg, #d8f6ff, #76bad4) !important;
+}
+
+body.galactic-theme #myBoard .black-3c85d {
+    background: linear-gradient(145deg, #252443, #111426) !important;
+}
+
+body.galactic-theme #myBoard .piece-417db {
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.72));
+}
+
+body.galactic-theme #myBoard {
+    border: 2px solid #65e7f2;
+    box-shadow: 0 0 14px rgba(101, 231, 242, 0.42), 0 0 30px rgba(142, 113, 255, 0.2);
+}
