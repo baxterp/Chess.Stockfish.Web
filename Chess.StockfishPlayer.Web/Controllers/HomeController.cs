@@ -25,7 +25,8 @@ namespace Chess.StockfishPlayer.Web.Controllers
         [Route("StartGame")]
         public IActionResult StartGame([FromBody] string? elo)
         {
-            if (!int.TryParse(elo, out var eloRating) || !StockfishHelper.IsSupportedElo(eloRating))
+            var isFullStrength = string.Equals(elo, "full", StringComparison.OrdinalIgnoreCase);
+            if (!isFullStrength && (!int.TryParse(elo, out var eloRating) || !StockfishHelper.IsSupportedElo(eloRating)))
                 return BadRequest("Elo must be between 1320 and 3190.");
 
             return Json(200);
@@ -38,10 +39,10 @@ namespace Chess.StockfishPlayer.Web.Controllers
             if (request is null || string.IsNullOrWhiteSpace(request.FenString))
                 return BadRequest("A FEN position is required.");
 
-            if (!StockfishHelper.IsSupportedElo(request.Elo))
+            if (!request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
                 return BadRequest("Elo must be between 1320 and 3190.");
 
-            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo);
+            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo, request.FullStrength);
 
             if (!string.IsNullOrEmpty(result))
                 return Json(result);
@@ -56,10 +57,10 @@ namespace Chess.StockfishPlayer.Web.Controllers
             if (request is null || string.IsNullOrWhiteSpace(request.FenString))
                 return BadRequest("A FEN position is required.");
 
-            if (!StockfishHelper.IsSupportedElo(request.Elo))
+            if (!request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
                 return BadRequest("Elo must be between 1320 and 3190.");
 
-            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo);
+            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo, request.FullStrength);
             return Json(result);
         }
 

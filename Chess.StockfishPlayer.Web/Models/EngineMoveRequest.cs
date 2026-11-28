@@ -4,5 +4,6 @@ namespace Chess.StockfishPlayer.Web.Models
     {
         public string? FenString { get; set; }
         public int Elo { get; set; }
+        public bool FullStrength { get; set; }
     }
 }

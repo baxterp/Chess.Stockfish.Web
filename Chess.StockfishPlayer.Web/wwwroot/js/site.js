@@ -2,6 +2,7 @@
 var userMove = false;
 var game = new Chess();
 var difficulty = 1320;
+var fullStrength = false;
 var gameStarted = false;
 var gameStarting = false;
 var engineThinking = false;
@@ -54,7 +55,7 @@ function StartGame() {
         'Accept': 'application/json',
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(difficulty.toString())
+      body: JSON.stringify(fullStrength ? 'full' : difficulty.toString())
     })
     .then(function (res) {
       if (!res.ok)
@@ -91,7 +92,9 @@ function ItemSelected(difficultyIN) {
   if (gameStarting || gameStarted)
     return;
 
-  difficulty = Number(difficultyIN);
+  fullStrength = difficultyIN === 'full';
+  if (!fullStrength)
+    difficulty = Number(difficultyIN);
 
   var labels = {
     1320: 'Easiest - 1320 Elo',
@@ -99,7 +102,7 @@ function ItemSelected(difficultyIN) {
     2200: 'Medium - 2200 Elo',
     3190: 'Hardest - 3190 Elo'
   };
-  var label = labels[difficulty];
+  var label = fullStrength ? 'Full strength - ~3650 Elo (estimate)' : labels[difficulty];
   divMessage.html('Difficulty: ' + label);
   $('#dropdownMenuButton').text(label);
 }
@@ -159,7 +162,8 @@ function CompletePlayerMove(source, target, promotion) {
 
   const jsonData = {
     fenString: newFen,
-    elo: difficulty
+    elo: difficulty,
+    fullStrength: fullStrength
   };
 
   engineThinking = true;
@@ -407,7 +411,7 @@ function ShowBestMove() {
       'Accept': 'application/json',
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ fenString: game.fen(), elo: difficulty })
+    body: JSON.stringify({ fenString: game.fen(), elo: difficulty, fullStrength: fullStrength })
   })
     .then(function (res) {
       if (!res.ok)

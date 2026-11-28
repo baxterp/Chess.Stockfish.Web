@@ -28,15 +28,18 @@ namespace Chess.StockfishPlayer.Web.Helpers
             return elo >= Stockfish.NET.Core.Stockfish.MinimumUciElo && elo <= Stockfish.NET.Core.Stockfish.MaximumUciElo;
         }
 
-        public Task<string?> MakeMoveWithFEN(string fenString, int elo)
+        public Task<string?> MakeMoveWithFEN(string fenString, int elo, bool fullStrength = false)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(fenString);
-            if (!IsSupportedElo(elo))
+            if (!fullStrength && !IsSupportedElo(elo))
                 throw new ArgumentOutOfRangeException(nameof(elo));
 
             lock (syncRoot)
             {
-                stockfish.SetUciElo(elo);
+                if (fullStrength)
+                    stockfish.SetFullStrength();
+                else
+                    stockfish.SetUciElo(elo);
                 stockfish.SetFenPosition(fenString);
                 var bestMove = stockfish.GetBestMove();
 

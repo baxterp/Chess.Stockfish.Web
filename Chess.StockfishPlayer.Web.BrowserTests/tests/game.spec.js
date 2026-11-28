@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 		await route.fulfill({ contentType: 'application/json', body: JSON.stringify('e2-e4') });
 	});
 	await page.goto('/');
-	if (!test.info().title.includes('selected Elo')) {
+	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength')) {
 		await page.getByRole('button', { name: /Start game/ }).click();
 		await expect(page.getByText('Game started. You are White.')).toBeVisible();
 	}
@@ -34,9 +34,10 @@ test('supports click-to-move, history, undo and restart', async ({ page }) => {
 test('shows best-move highlight and exports PGN', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show best move' }).first().click();
 	await expect(page.locator('#myBoard .square-e2')).toHaveClass(/best-move-source/);
+	const moveResponse = page.waitForResponse('**/MakeMoveWithFEN');
 	await page.locator('#myBoard .square-d2').click();
 	await page.locator('#myBoard .square-d4').click();
-	await page.waitForResponse('**/MakeMoveWithFEN');
+	await moveResponse;
 	const downloadPromise = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Export PGN' }).click();
 	expect((await downloadPromise).suggestedFilename()).toBe('stockfish-game.pgn');
@@ -64,4 +65,18 @@ test('uses selected Elo per request', async ({ page }) => {
 	});
 	await page.getByRole('button', { name: 'Show best move' }).first().click();
 	await expect.poll(() => receivedElo).toBe(2200);
+});
+
+test('requests full-strength Stockfish for the hardest preset', async ({ page }) => {
+	await page.locator('#dropdownMenuButton').click();
+	await page.getByRole('link', { name: /Full strength - ~3650 Elo \(estimate\)/ }).click();
+	await page.getByRole('button', { name: /Start game/ }).click();
+	await expect(page.getByText('Game started. You are White.')).toBeVisible();
+	let receivedRequest;
+	page.once('request', request => {
+		if (request.url().endsWith('/ShowBestMove')) receivedRequest = request.postDataJSON();
+	});
+	await page.getByRole('button', { name: 'Show best move' }).first().click();
+	await expect.poll(() => receivedRequest?.fullStrength).toBe(true);
+	expect(receivedRequest.elo).toBe(1320);
 });

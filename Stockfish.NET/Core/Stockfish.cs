@@ -71,6 +71,12 @@ namespace Stockfish.NET.Core
             setOption("UCI_LimitStrength", "true");
         }
 
+        public void SetFullStrength()
+        {
+            setOption("Skill Level", "20");
+            setOption("UCI_LimitStrength", "false");
+        }
+
         #endregion
 
         # region constructor
