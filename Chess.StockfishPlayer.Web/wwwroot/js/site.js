@@ -1,11 +1,13 @@
 ﻿var board;
 var userMove = false;
 var game = new Chess();
-var difficulty = 5;
+var difficulty = 0;
 var gameStarted = false;
 var gameStarting = false;
 var engineThinking = false;
 var touchInputInProgress = false;
+var suppressNextBoardClick = false;
+var mouseDownSquare = null;
 var selectedSquare = null;
 var divMessage = null;
 
@@ -112,6 +114,9 @@ function onDragStart(source, piece) {
 }
 
 function onDrop(source, target) {
+  if (source !== target)
+    suppressNextBoardClick = true;
+
   if (!TryMakePlayerMove(source, target))
     return 'snapback';
 }
@@ -204,6 +209,8 @@ function TryMakePlayerMove(source, target) {
 }
 
 function HandleTouchStart(event) {
+  suppressNextBoardClick = false;
+
   if (!gameStarted || engineThinking || !event.target.closest('.square-55d63'))
     return;
 
@@ -224,6 +231,32 @@ function HandleTouchEnd(event) {
     HandleSquareTap(square.getAttribute('data-square'));
 
   touchInputInProgress = false;
+  suppressNextBoardClick = true;
+}
+
+function HandleBoardClick(event) {
+  if (suppressNextBoardClick) {
+    suppressNextBoardClick = false;
+    mouseDownSquare = null;
+    return;
+  }
+
+  var square = mouseDownSquare;
+  mouseDownSquare = null;
+
+  if (!square && event.target.closest) {
+    var squareElement = event.target.closest('.square-55d63');
+    square = squareElement && squareElement.getAttribute('data-square');
+  }
+
+  if (square)
+    HandleSquareTap(square);
+}
+
+function HandleBoardMouseDown(event) {
+  suppressNextBoardClick = false;
+  var squareElement = event.target.closest && event.target.closest('.square-55d63');
+  mouseDownSquare = squareElement && squareElement.getAttribute('data-square');
 }
 
 function HandleSquareTap(square) {
@@ -359,6 +392,8 @@ $(function () {
   var boardElement = document.getElementById('myBoard');
   boardElement.addEventListener('touchstart', HandleTouchStart, { capture: true, passive: false });
   boardElement.addEventListener('touchend', HandleTouchEnd, { capture: true, passive: false });
+  document.addEventListener('click', HandleBoardClick, { capture: true });
+  document.addEventListener('mousedown', HandleBoardMouseDown, { capture: true });
   boardElement.addEventListener('touchcancel', function () {
     touchInputInProgress = false;
   }, { capture: true });
