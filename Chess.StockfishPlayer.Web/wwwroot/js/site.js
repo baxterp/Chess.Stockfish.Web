@@ -91,14 +91,16 @@ function ItemSelected(difficultyIN) {
 
   difficulty = Number(difficultyIN);
 
-  if (difficulty == 5)
+  if (difficulty == 0)
+    divMessage.html('Difficulty : Easiest');
+  else if (difficulty == 5)
     divMessage.html('Difficulty : Easy');
   else if (difficulty == 10)
     divMessage.html('Difficulty : Medium');
   else if (difficulty == 20)
     divMessage.html('Difficulty : Hard');
 
-  $('#dropdownMenuButton').text(difficulty == 5 ? 'Easy' : difficulty == 10 ? 'Medium' : 'Hard');
+  $('#dropdownMenuButton').text(difficulty == 0 ? 'Easiest' : difficulty == 5 ? 'Easy' : difficulty == 10 ? 'Medium' : 'Hard');
 }
 
 function onDragStart(source, piece) {
