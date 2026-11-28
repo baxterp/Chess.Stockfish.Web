@@ -33,6 +33,7 @@ function DisableControls() {
   $('#dropdownMenuButton').addClass('disabled').prop('disabled', true);
   $('#btnStart').addClass('disabled');
   $('#btnStart').prop("disabled", true);
+  $('#btnShowBestMove').prop('disabled', false);
   gameStarted = true;
 }
 
@@ -63,6 +64,7 @@ function StartGame() {
     })
     .then(function () {
       game.reset();
+      ClearBestMoveHighlight();
       board = Chessboard('myBoard', {
         draggable: true,
         dropOffBoard: 'snapback',
@@ -130,9 +132,11 @@ function TryMakePlayerMove(source, target) {
     return false;
 
   ClearTouchSelection();
+  ClearBestMoveHighlight();
 
   var newFen = game.fen();
   if (game.game_over()) {
+    $('#btnShowBestMove').prop('disabled', true);
     UpdateGameStatus();
     return true;
   }
@@ -142,6 +146,7 @@ function TryMakePlayerMove(source, target) {
   };
 
   engineThinking = true;
+  $('#btnShowBestMove').prop('disabled', true);
   ShowOverlay('Stockfish thinking...');
   fetch('/MakeMoveWithFEN', {
         method: 'POST',
@@ -189,6 +194,7 @@ function TryMakePlayerMove(source, target) {
     })
     .finally(function () {
       engineThinking = false;
+      $('#btnShowBestMove').prop('disabled', game.game_over());
       HideOverlay();
     });
 
@@ -245,6 +251,7 @@ function HandleSquareTap(square) {
 
 function SelectTouchSquare(square) {
   ClearTouchSelection();
+  ClearBestMoveHighlight();
   selectedSquare = square;
 
   var selectedElement = document.querySelector('#myBoard .square-' + square);
@@ -259,6 +266,70 @@ function SelectTouchSquare(square) {
     var isCapture = move.flags.indexOf('c') !== -1 || move.flags.indexOf('e') !== -1;
     targetElement.classList.add(isCapture ? 'touch-legal-capture' : 'touch-legal-move');
   });
+}
+
+function ShowBestMove() {
+  if (!gameStarted || engineThinking || game.turn() !== 'w' || game.game_over())
+    return;
+
+  ClearTouchSelection();
+  ClearBestMoveHighlight();
+  engineThinking = true;
+  $('#btnShowBestMove').prop('disabled', true);
+  ShowOverlay('Stockfish is finding the best move...');
+
+  fetch('/ShowBestMove', {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(game.fen())
+  })
+    .then(function (res) {
+      if (!res.ok)
+        throw new Error('Best-move request failed.');
+      return res.json();
+    })
+    .then(function (data) {
+      if (typeof data !== 'string' || data.length < 5) {
+        divMessage.html('Stockfish did not return a best move.');
+        return;
+      }
+
+      var moveFrom = data.substring(0, 2);
+      var moveTo = data.substring(3, 5);
+      var isLegalMove = game.moves({ square: moveFrom, verbose: true })
+        .some(function (move) { return move.to === moveTo; });
+
+      if (!isLegalMove)
+        throw new Error('Stockfish returned an illegal move.');
+
+      var sourceSquare = document.querySelector('#myBoard .square-' + moveFrom);
+      var destinationSquare = document.querySelector('#myBoard .square-' + moveTo);
+      if (!sourceSquare || !destinationSquare)
+        throw new Error('The best-move squares could not be found.');
+
+      sourceSquare.classList.add('best-move-source');
+      destinationSquare.classList.add('best-move-destination');
+      divMessage.html('Best move: ' + moveFrom + ' to ' + moveTo);
+    })
+    .catch(function (error) {
+      console.error(error);
+      divMessage.html('Could not find the best move. Please try again.');
+    })
+    .finally(function () {
+      engineThinking = false;
+      $('#btnShowBestMove').prop('disabled', game.game_over());
+      HideOverlay();
+    });
+}
+
+function ClearBestMoveHighlight() {
+  document.querySelectorAll('#myBoard .best-move-source, #myBoard .best-move-destination')
+    .forEach(function (square) {
+      square.classList.remove('best-move-source', 'best-move-destination');
+    });
 }
 
 function ClearTouchSelection() {

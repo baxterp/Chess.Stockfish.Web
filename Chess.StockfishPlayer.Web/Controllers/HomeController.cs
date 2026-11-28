@@ -47,6 +47,17 @@ namespace Chess.StockfishPlayer.Web.Controllers
                 return Json(null);
         }
 
+        [HttpPost]
+        [Route("ShowBestMove")]
+        public async Task<IActionResult> ShowBestMove([FromBody] string? fenString)
+        {
+            if (string.IsNullOrWhiteSpace(fenString))
+                return BadRequest("A FEN position is required.");
+
+            var result = await stockfishHelper.MakeMoveWithFEN(fenString);
+            return Json(result);
+        }
+
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
