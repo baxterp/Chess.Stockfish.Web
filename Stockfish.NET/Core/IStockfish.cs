@@ -12,6 +12,7 @@ namespace Stockfish.NET
         string GetFenPosition();
         void SetFenPosition(string fenPosition);
         string GetBestMove();
+        UciSearchResult GetBestMoveWithEvaluation();
         string GetBestMoveTime(int time = 1000);
         bool IsMoveCorrect(string moveValue);
         Evaluation GetEvaluation();

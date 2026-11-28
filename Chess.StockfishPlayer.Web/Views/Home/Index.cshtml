@@ -65,7 +65,13 @@
                     <span class="board-coordinate" aria-hidden="true">♙ &nbsp; 01</span>
                 </div>
                 <div class="board-frame">
-                    <div id="myBoard"></div>
+                    <div class="board-with-evaluation">
+                        <div id="evaluationBar" class="evaluation-bar" role="meter" aria-label="Position evaluation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+                            <div id="evaluationFill" class="evaluation-fill"></div>
+                        </div>
+                        <span id="evaluationLabel" class="evaluation-label">0.00</span>
+                        <div id="myBoard"></div>
+                    </div>
                 </div>
                 <div class="board-caption"><span></span> Tap a piece, then a square, or drag to move</div>
                 <button id="btnShowBestMoveMobile" type="button" onclick="ShowBestMove()" class="btn hint-button show-best-move-button" disabled>

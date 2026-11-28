@@ -43,11 +43,21 @@ namespace Chess.StockfishPlayer.Web.Controllers
                 return BadRequest("Elo must be between 1320 and 3190.");
 
             var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo, request.FullStrength);
+            return Json(result);
+        }
 
-            if (!string.IsNullOrEmpty(result))
-                return Json(result);
-            else
-                return Json(null);
+        [HttpPost]
+        [Route("EvaluatePosition")]
+        public async Task<IActionResult> EvaluatePosition([FromBody] EngineMoveRequest? request)
+        {
+            if (request is null || string.IsNullOrWhiteSpace(request.FenString))
+                return BadRequest("A FEN position is required.");
+
+            if (!request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
+                return BadRequest("Elo must be between 1320 and 3190.");
+
+            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo, request.FullStrength);
+            return Json(result);
         }
 
         [HttpPost]

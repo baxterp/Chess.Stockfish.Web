@@ -5,13 +5,16 @@ test.beforeEach(async ({ page }) => {
 		const request = route.request().postDataJSON();
 		expect(request.elo).toBeGreaterThanOrEqual(1320);
 		expect(request.elo).toBeLessThanOrEqual(3190);
-		await route.fulfill({ contentType: 'application/json', body: JSON.stringify('e7-e5') });
+		await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ bestMove: 'e7-e5', evaluationType: 'cp', evaluationValue: 35 }) });
 	});
 	await page.route('**/ShowBestMove', async route => {
 		const request = route.request().postDataJSON();
 		expect(request.elo).toBeGreaterThanOrEqual(1320);
 		expect(request.elo).toBeLessThanOrEqual(3190);
-		await route.fulfill({ contentType: 'application/json', body: JSON.stringify('e2-e4') });
+		await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ bestMove: 'e2-e4', evaluationType: 'cp', evaluationValue: 42 }) });
+	});
+	await page.route('**/EvaluatePosition', async route => {
+		await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ bestMove: 'e2-e4', evaluationType: 'cp', evaluationValue: 18 }) });
 	});
 	await page.goto('/');
 	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength')) {
@@ -21,6 +24,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('supports click-to-move, history, undo and restart', async ({ page }) => {
+	await expect(page.locator('#evaluationLabel')).toHaveText(/^[+-]?\d+\.\d{2}$/);
+	await expect(page.locator('#evaluationBar')).toHaveAttribute('role', 'meter');
 	await page.locator('#myBoard .square-e2').click();
 	await page.locator('#myBoard .square-e4').click();
 	await expect(page.locator('#moveHistory')).toContainText('e4');
@@ -33,6 +38,8 @@ test('supports click-to-move, history, undo and restart', async ({ page }) => {
 
 test('shows best-move highlight and exports PGN', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show best move' }).first().click();
+	await expect(page.locator('#evaluationLabel')).toHaveText('+0.42');
+	await expect(page.locator('#evaluationBar')).toHaveAttribute('aria-valuenow', /[1-9]\d?/);
 	await expect(page.locator('#myBoard .square-e2')).toHaveClass(/best-move-source/);
 	const moveResponse = page.waitForResponse('**/MakeMoveWithFEN');
 	await page.locator('#myBoard .square-d2').click();

@@ -1,5 +1,6 @@
 using Stockfish.NET;
 using Stockfish.NET.Core;
+using Chess.StockfishPlayer.Web.Models;
 
 namespace Chess.StockfishPlayer.Web.Helpers
 {
@@ -28,7 +29,7 @@ namespace Chess.StockfishPlayer.Web.Helpers
             return elo >= Stockfish.NET.Core.Stockfish.MinimumUciElo && elo <= Stockfish.NET.Core.Stockfish.MaximumUciElo;
         }
 
-        public Task<string?> MakeMoveWithFEN(string fenString, int elo, bool fullStrength = false)
+        public Task<EngineAnalysisResponse> MakeMoveWithFEN(string fenString, int elo, bool fullStrength = false)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(fenString);
             if (!fullStrength && !IsSupportedElo(elo))
@@ -41,15 +42,22 @@ namespace Chess.StockfishPlayer.Web.Helpers
                 else
                     stockfish.SetUciElo(elo);
                 stockfish.SetFenPosition(fenString);
-                var bestMove = stockfish.GetBestMove();
+                var searchResult = stockfish.GetBestMoveWithEvaluation();
 
-                if (string.IsNullOrWhiteSpace(bestMove) || bestMove.Length < 4)
+                var bestMove = searchResult.BestMove;
+                var formattedMove = string.IsNullOrWhiteSpace(bestMove) || bestMove.Length < 4
+                    ? null
+                    : $"{bestMove[..2]}-{bestMove.Substring(2, 2)}{(bestMove.Length > 4 ? bestMove[4] : string.Empty)}";
+                var evaluationValue = searchResult.Evaluation?.Value;
+                if (evaluationValue.HasValue && fenString.Split(' ')[1] == "b")
+                    evaluationValue = -evaluationValue.Value;
+
+                return Task.FromResult(new EngineAnalysisResponse
                 {
-                    return Task.FromResult<string?>(null);
-                }
-
-                var formattedMove = $"{bestMove[..2]}-{bestMove.Substring(2, 2)}{(bestMove.Length > 4 ? bestMove[4] : string.Empty)}";
-                return Task.FromResult<string?>(formattedMove);
+                    BestMove = formattedMove,
+                    EvaluationType = searchResult.Evaluation?.Type,
+                    EvaluationValue = evaluationValue
+                });
             }
         }
 

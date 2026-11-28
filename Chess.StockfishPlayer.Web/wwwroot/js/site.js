@@ -77,6 +77,10 @@ function StartGame() {
       $('#btnRestart, #btnUndo, #btnExportPgn').prop('disabled', false);
       UpdateGameControls();
       divMessage.html('Game started. You are White.');
+      RefreshEvaluation().finally(function () {
+        engineThinking = false;
+        $('.show-best-move-button').prop('disabled', false);
+      });
     })
     .catch(function () {
       divMessage.html('Could not start the game. Please try again.');
@@ -183,14 +187,15 @@ function CompletePlayerMove(source, target, promotion) {
       return res.json();
     })
     .then(function (data) {
-      if (data != null) {
-        var moveFrom = data.substring(0, 2);
-        var moveTo = data.substring(3, 5);
+      if (data && typeof data.bestMove === 'string') {
+        UpdateEvaluation(data);
+        var moveFrom = data.bestMove.substring(0, 2);
+        var moveTo = data.bestMove.substring(3, 5);
 
         var computerMove = game.move({
           from: moveFrom,
           to: moveTo,
-          promotion: data.length > 5 ? data.substring(5, 6).toLowerCase() : 'q'
+          promotion: data.bestMove.length > 5 ? data.bestMove.substring(5, 6).toLowerCase() : 'q'
         });
 
         if (computerMove === null)
@@ -200,6 +205,7 @@ function CompletePlayerMove(source, target, promotion) {
         UpdateMoveHistory();
         UpdateGameControls();
         UpdateGameStatus();
+        return RefreshEvaluation();
       }
       else {
         if (!game.game_over())
@@ -209,6 +215,7 @@ function CompletePlayerMove(source, target, promotion) {
         UpdateMoveHistory();
         UpdateGameControls();
         UpdateGameStatus();
+        UpdateEvaluation(data);
       }
     })
     .catch(function (error) {
@@ -233,6 +240,7 @@ function RestartGame() {
   if (!gameStarted || engineThinking || gameStarting)
     return;
 
+  engineThinking = true;
   game.reset();
   board.position('start');
   ClearTouchSelection();
@@ -242,12 +250,14 @@ function RestartGame() {
   UpdateGameControls();
   $('.show-best-move-button').prop('disabled', false);
   divMessage.html('Game restarted. You are White.');
+  RefreshEvaluation().finally(function () { engineThinking = false; });
 }
 
 function UndoTurn() {
   if (!gameStarted || engineThinking || game.history().length === 0)
     return;
 
+  engineThinking = true;
   game.undo();
   if (game.turn() === 'b' && game.history().length > 0)
     game.undo();
@@ -259,6 +269,7 @@ function UndoTurn() {
   UpdateGameControls();
   $('.show-best-move-button').prop('disabled', false);
   divMessage.html('Turn undone. You are White.');
+  RefreshEvaluation().finally(function () { engineThinking = false; });
 }
 
 function UpdateMoveHistory() {
@@ -419,13 +430,14 @@ function ShowBestMove() {
       return res.json();
     })
     .then(function (data) {
-      if (typeof data !== 'string' || data.length < 5) {
+      if (!data || typeof data.bestMove !== 'string' || data.bestMove.length < 5) {
         divMessage.html('Stockfish did not return a best move.');
         return;
       }
 
-      var moveFrom = data.substring(0, 2);
-      var moveTo = data.substring(3, 5);
+      UpdateEvaluation(data);
+      var moveFrom = data.bestMove.substring(0, 2);
+      var moveTo = data.bestMove.substring(3, 5);
       var isLegalMove = game.moves({ square: moveFrom, verbose: true })
         .some(function (move) { return move.to === moveTo; });
 
@@ -450,6 +462,49 @@ function ShowBestMove() {
       $('.show-best-move-button').prop('disabled', game.game_over());
       HideOverlay();
     });
+}
+
+function RefreshEvaluation() {
+  return fetch('/EvaluatePosition', {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ fenString: game.fen(), elo: difficulty, fullStrength: fullStrength })
+  })
+    .then(function (res) {
+      if (!res.ok) throw new Error('Evaluation request failed.');
+      return res.json();
+    })
+    .then(UpdateEvaluation)
+    .catch(function (error) { console.error(error); });
+}
+
+function UpdateEvaluation(result) {
+  if (!result || typeof result.evaluationValue !== 'number' || !result.evaluationType) {
+    $('#evaluationLabel').text('--');
+    $('#evaluationFill').css('height', '50%');
+    $('#evaluationBar').attr('aria-valuenow', '50');
+    return;
+  }
+
+  var whiteScore = result.evaluationValue;
+  var label;
+  var normalizedScore;
+  if (result.evaluationType === 'mate') {
+    label = whiteScore > 0 ? 'M' + whiteScore : whiteScore < 0 ? '-M' + Math.abs(whiteScore) : 'M0';
+    normalizedScore = whiteScore > 0 ? 1 : whiteScore < 0 ? -1 : 0;
+  } else {
+    var pawns = whiteScore / 100;
+    label = (pawns > 0 ? '+' : '') + pawns.toFixed(2);
+    normalizedScore = Math.tanh(pawns / 4);
+  }
+
+  var whitePercent = Math.max(3, Math.min(97, 50 + normalizedScore * 47));
+  $('#evaluationLabel').text(label);
+  $('#evaluationFill').css('height', whitePercent + '%');
+  $('#evaluationBar').attr('aria-valuenow', whitePercent.toFixed(0));
 }
 
 function ClearBestMoveHighlight() {

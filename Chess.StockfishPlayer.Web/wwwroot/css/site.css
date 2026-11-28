@@ -435,6 +435,41 @@ a:focus-visible {
     touch-action: none;
 }
 
+.board-with-evaluation {
+    display: grid;
+    grid-template-columns: 14px 52px minmax(0, 1fr);
+    align-items: stretch;
+    gap: 8px;
+}
+
+.evaluation-bar {
+    position: relative;
+    overflow: hidden;
+    min-height: 100%;
+    border: 1px solid rgba(48, 37, 31, 0.3);
+    border-radius: 5px;
+    background: #30251f;
+}
+
+.evaluation-fill {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 50%;
+    background: #fbf7f0;
+    transition: height 220ms ease;
+}
+
+.evaluation-label {
+    align-self: start;
+    color: var(--muted-ink);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: right;
+}
+
 #myBoard .square-55d63 {
     touch-action: none;
 }
@@ -534,6 +569,15 @@ a:focus-visible {
 
     .board-card {
         padding: 16px;
+    }
+
+    .board-with-evaluation {
+        grid-template-columns: 12px 42px minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    .evaluation-label {
+        font-size: 0.69rem;
     }
 }
 

@@ -164,6 +164,39 @@ namespace Stockfish.NET.Core
             }
         }
 
+        public UciSearchResult GetBestMoveWithEvaluation()
+        {
+            go();
+            var tries = 0;
+            Evaluation evaluation = null;
+            while (true)
+            {
+                if (tries > MAX_TRIES)
+                    throw new MaxTriesException();
+
+                var data = readLineAsList();
+                if (data[0] == "info")
+                {
+                    var scoreIndex = data.IndexOf("score");
+                    if (scoreIndex >= 0 && scoreIndex + 2 < data.Count &&
+                        int.TryParse(data[scoreIndex + 2], out var scoreValue))
+                    {
+                        var scoreType = data[scoreIndex + 1];
+                        if (scoreType == "cp" || scoreType == "mate")
+                            evaluation = new Evaluation(scoreType, scoreValue);
+                    }
+                }
+
+                if (data[0] == "bestmove")
+                {
+                    var bestMove = data.Count > 1 && data[1] != "(none)" ? data[1] : null;
+                    return new UciSearchResult(bestMove, evaluation);
+                }
+
+                tries++;
+            }
+        }
+
         /// <summary>
         /// 
         /// </summary>
