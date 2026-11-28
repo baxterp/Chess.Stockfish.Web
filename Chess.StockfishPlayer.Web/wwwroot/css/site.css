@@ -185,40 +185,59 @@ a:focus-visible {
     width: 100%;
     justify-content: space-between;
     align-items: center;
-    border: 1px solid var(--line);
+    border: 2px solid rgba(112, 69, 45, 0.58);
     border-radius: 10px;
     padding: 12px 14px;
     color: var(--ink);
     background: var(--paper);
+    box-shadow: 0 4px 12px rgba(112, 69, 45, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     font-size: 0.94rem;
     text-align: left;
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 
 .difficulty-button:hover,
 .difficulty-button:focus {
-    border-color: rgba(145, 96, 61, 0.5);
+    border-color: var(--accent);
     color: var(--ink);
     background: #fffaf3;
+    box-shadow: 0 7px 18px rgba(112, 69, 45, 0.22), 0 0 14px rgba(145, 96, 61, 0.24);
+    transform: translateY(-1px) scale(1.018);
+}
+
+select.difficulty-button {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--accent-deep) 50%), linear-gradient(135deg, var(--accent-deep) 50%, transparent 50%);
+    background-position: calc(100% - 17px) calc(50% - 2px), calc(100% - 12px) calc(50% - 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 34px;
 }
 
 .difficulty-dropdown .dropdown-menu {
     width: 100%;
-    border: 1px solid var(--line);
+    border: 2px solid rgba(112, 69, 45, 0.42);
     border-radius: 10px;
     padding: 6px;
-    box-shadow: 0 12px 30px rgba(48, 37, 31, 0.13);
+    background: #fffaf3;
+    box-shadow: 0 14px 32px rgba(48, 37, 31, 0.18), 0 0 12px rgba(145, 96, 61, 0.12);
 }
 
 .difficulty-dropdown .dropdown-item {
     border-radius: 7px;
+    border: 1px solid transparent;
     padding: 9px 10px;
     color: var(--ink);
+    transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
 .difficulty-dropdown .dropdown-item:hover,
 .difficulty-dropdown .dropdown-item:focus {
+    border-color: rgba(145, 96, 61, 0.38);
     color: var(--accent-deep);
     background: var(--paper-deep);
+    box-shadow: 0 4px 12px rgba(112, 69, 45, 0.14);
+    transform: translateX(2px) scale(1.012);
 }
 
 .start-button {
@@ -227,20 +246,23 @@ a:focus-visible {
     min-height: 52px;
     justify-content: space-between;
     align-items: center;
-    border: 0;
+    border: 2px solid #a36f4c;
     border-radius: 10px;
     padding: 0 17px;
     color: #fffaf3;
     background: var(--accent-deep);
+    box-shadow: 0 5px 14px rgba(112, 69, 45, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     font-weight: 700;
-    transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+    transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
-.start-button:hover {
-    transform: translateY(-2px);
+.start-button:hover,
+.start-button:focus-visible {
+    transform: translateY(-2px) scale(1.018);
+    border-color: #d1a176;
     color: white;
     background: #5f3925;
-    box-shadow: 0 9px 20px rgba(112, 69, 45, 0.2);
+    box-shadow: 0 10px 24px rgba(112, 69, 45, 0.32), 0 0 18px rgba(211, 161, 118, 0.38);
 }
 
 .start-button:disabled,
@@ -253,16 +275,22 @@ a:focus-visible {
     width: 100%;
     min-height: 46px;
     margin-top: 12px;
-    border: 1px solid rgba(112, 69, 45, 0.35);
+    border: 2px solid rgba(112, 69, 45, 0.52);
     border-radius: 10px;
     color: var(--accent-deep);
     background: var(--paper);
+    box-shadow: 0 4px 12px rgba(112, 69, 45, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     font-weight: 700;
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 
-.hint-button:not(:disabled):hover {
+.hint-button:not(:disabled):hover,
+.hint-button:not(:disabled):focus-visible {
+    border-color: var(--accent);
     color: var(--accent-deep);
     background: var(--paper-deep);
+    box-shadow: 0 8px 18px rgba(112, 69, 45, 0.22), 0 0 14px rgba(145, 96, 61, 0.28);
+    transform: translateY(-1px) scale(1.018);
 }
 
 .hint-button:disabled {
@@ -283,13 +311,23 @@ a:focus-visible {
 }
 
 .game-actions button {
-    border: 1px solid var(--line);
+    border: 2px solid rgba(112, 69, 45, 0.48);
     border-radius: 8px;
     padding: 8px 4px;
     color: var(--accent-deep);
     background: var(--paper);
+    box-shadow: 0 3px 9px rgba(112, 69, 45, 0.08);
     font-size: 0.78rem;
     font-weight: 700;
+    transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease, background-color 170ms ease;
+}
+
+.game-actions button:not(:disabled):hover,
+.game-actions button:not(:disabled):focus-visible {
+    border-color: var(--accent);
+    background: #fffaf3;
+    box-shadow: 0 7px 16px rgba(112, 69, 45, 0.2), 0 0 12px rgba(145, 96, 61, 0.24);
+    transform: translateY(-1px) scale(1.035);
 }
 
 .game-actions button:disabled {
@@ -400,12 +438,22 @@ a:focus-visible {
 }
 
 .promotion-options button {
-    border: 1px solid var(--line);
+    border: 2px solid rgba(112, 69, 45, 0.48);
     border-radius: 8px;
     padding: 10px;
     color: var(--accent-deep);
-    background: white;
+    background: #fffaf3;
+    box-shadow: 0 4px 10px rgba(112, 69, 45, 0.1);
     font-weight: 700;
+    transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease, background-color 170ms ease;
+}
+
+.promotion-options button:hover,
+.promotion-options button:focus-visible {
+    border-color: var(--accent);
+    background: var(--paper-deep);
+    box-shadow: 0 8px 18px rgba(112, 69, 45, 0.22), 0 0 14px rgba(145, 96, 61, 0.28);
+    transform: translateY(-1px) scale(1.04);
 }
 
 .match-status {
