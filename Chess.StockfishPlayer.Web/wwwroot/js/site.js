@@ -1,7 +1,7 @@
 ﻿var board;
 var userMove = false;
 var game = new Chess();
-var difficulty = 0;
+var difficulty = 1320;
 var gameStarted = false;
 var gameStarting = false;
 var engineThinking = false;
@@ -10,6 +10,7 @@ var suppressNextBoardClick = false;
 var mouseDownSquare = null;
 var selectedSquare = null;
 var divMessage = null;
+var promotionPending = false;
 
 function ShowEmptyBoard() {
   board = Chessboard('myBoard'); // Empty chess board
@@ -47,17 +48,13 @@ function StartGame() {
   gameStarting = true;
   ShowOverlay('Loading...');
 
-  const jsonData = {
-    difficulty: difficulty.toString()
-  };
-
   fetch('/StartGame', {
       method: 'POST',
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(jsonData.difficulty)
+      body: JSON.stringify(difficulty.toString())
     })
     .then(function (res) {
       if (!res.ok)
@@ -66,6 +63,7 @@ function StartGame() {
     })
     .then(function () {
       game.reset();
+      UpdateMoveHistory();
       ClearBestMoveHighlight();
       board = Chessboard('myBoard', {
         draggable: true,
@@ -75,6 +73,8 @@ function StartGame() {
         position: 'start'
       });
       DisableControls();
+      $('#btnRestart, #btnUndo, #btnExportPgn').prop('disabled', false);
+      UpdateGameControls();
       divMessage.html('Game started. You are White.');
     })
     .catch(function () {
@@ -93,16 +93,15 @@ function ItemSelected(difficultyIN) {
 
   difficulty = Number(difficultyIN);
 
-  if (difficulty == 0)
-    divMessage.html('Difficulty : Easiest - 1350');
-  else if (difficulty == 5)
-    divMessage.html('Difficulty : Easy');
-  else if (difficulty == 10)
-    divMessage.html('Difficulty : Medium');
-  else if (difficulty == 20)
-    divMessage.html('Difficulty : Hardest - 3650');
-
-  $('#dropdownMenuButton').text(difficulty == 0 ? 'Easiest - 1350' : difficulty == 5 ? 'Easy' : difficulty == 10 ? 'Medium' : 'Hardest - 3650');
+  var labels = {
+    1320: 'Easiest - 1320 Elo',
+    1600: 'Easy - 1600 Elo',
+    2200: 'Medium - 2200 Elo',
+    3190: 'Hardest - 3190 Elo'
+  };
+  var label = labels[difficulty];
+  divMessage.html('Difficulty: ' + label);
+  $('#dropdownMenuButton').text(label);
 }
 
 function onDragStart(source, piece) {
@@ -129,17 +128,27 @@ function TryMakePlayerMove(source, target) {
   if (!piece || piece.color !== 'w')
     return false;
 
-  var move = game.move({
-    from: source,
-    to: target,
-    promotion: 'q' // NOTE: always promote to a queen for example simplicity
-  });
+  var piece = game.get(source);
+  if (piece && piece.type === 'p' && (target.charAt(1) === '8' || target.charAt(1) === '1')) {
+    promotionPending = true;
+    $('#promotionDialog').prop('hidden', false).find('[data-promotion="q"]').trigger('focus');
+    $('#promotionDialog').data('pending-move', { from: source, to: target });
+    return false;
+  }
+
+  return CompletePlayerMove(source, target);
+}
+
+function CompletePlayerMove(source, target, promotion) {
+  var move = game.move({ from: source, to: target, promotion: promotion });
 
   if (move === null)
     return false;
 
   ClearTouchSelection();
   ClearBestMoveHighlight();
+  UpdateMoveHistory();
+  UpdateGameControls();
 
   var newFen = game.fen();
   if (game.game_over()) {
@@ -149,7 +158,8 @@ function TryMakePlayerMove(source, target) {
   }
 
   const jsonData = {
-    fenString: newFen
+    fenString: newFen,
+    elo: difficulty
   };
 
   engineThinking = true;
@@ -161,7 +171,7 @@ function TryMakePlayerMove(source, target) {
           'Accept': 'application/json',
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(jsonData.fenString)
+        body: JSON.stringify(jsonData)
     })
     .then(function (res) {
       if (!res.ok)
@@ -176,13 +186,15 @@ function TryMakePlayerMove(source, target) {
         var computerMove = game.move({
           from: moveFrom,
           to: moveTo,
-          promotion: 'q' // NOTE: always promote to a queen for example simplicity
+          promotion: data.length > 5 ? data.substring(5, 6).toLowerCase() : 'q'
         });
 
         if (computerMove === null)
           throw new Error('Stockfish returned an illegal move.');
 
         board.position(game.fen());
+        UpdateMoveHistory();
+        UpdateGameControls();
         UpdateGameStatus();
       }
       else {
@@ -190,6 +202,8 @@ function TryMakePlayerMove(source, target) {
           throw new Error('Stockfish did not return a move.');
 
         board.position(game.fen());
+        UpdateMoveHistory();
+        UpdateGameControls();
         UpdateGameStatus();
       }
     })
@@ -197,15 +211,89 @@ function TryMakePlayerMove(source, target) {
       console.error(error);
       game.undo();
       board.position(game.fen());
+      UpdateMoveHistory();
+      UpdateGameControls();
       divMessage.html('Could not get a move from Stockfish. Please try again.');
     })
     .finally(function () {
       engineThinking = false;
       $('.show-best-move-button').prop('disabled', game.game_over());
+      UpdateGameControls();
       HideOverlay();
     });
 
   return true;
+}
+
+function RestartGame() {
+  if (!gameStarted || engineThinking || gameStarting)
+    return;
+
+  game.reset();
+  board.position('start');
+  ClearTouchSelection();
+  ClearBestMoveHighlight();
+  $('#promotionDialog').prop('hidden', true);
+  UpdateMoveHistory();
+  UpdateGameControls();
+  $('.show-best-move-button').prop('disabled', false);
+  divMessage.html('Game restarted. You are White.');
+}
+
+function UndoTurn() {
+  if (!gameStarted || engineThinking || game.history().length === 0)
+    return;
+
+  game.undo();
+  if (game.turn() === 'b' && game.history().length > 0)
+    game.undo();
+
+  board.position(game.fen());
+  ClearTouchSelection();
+  ClearBestMoveHighlight();
+  UpdateMoveHistory();
+  UpdateGameControls();
+  $('.show-best-move-button').prop('disabled', false);
+  divMessage.html('Turn undone. You are White.');
+}
+
+function UpdateMoveHistory() {
+  var history = game.history();
+  var items = [];
+  for (var i = 0; i < history.length; i += 2) {
+    var entry = (Math.floor(i / 2) + 1) + '. ' + history[i];
+    if (history[i + 1]) entry += ' ' + history[i + 1];
+    items.push('<li>' + entry + '</li>');
+  }
+  $('#moveHistory').html(items.join(''));
+}
+
+function UpdateGameControls() {
+  $('#btnUndo').prop('disabled', engineThinking || game.history().length === 0);
+  $('#btnExportPgn').prop('disabled', game.history().length === 0);
+}
+
+function ExportPgn() {
+  if (!gameStarted || game.history().length === 0)
+    return;
+
+  var blob = new Blob([game.pgn() + '\n'], { type: 'application/vnd.chess-pgn' });
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'stockfish-game.pgn';
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function ChoosePromotion(piece) {
+  var pendingMove = $('#promotionDialog').data('pending-move');
+  if (!pendingMove)
+    return;
+
+  $('#promotionDialog').prop('hidden', true).removeData('pending-move');
+  promotionPending = false;
+  if (CompletePlayerMove(pendingMove.from, pendingMove.to, piece))
+    board.position(game.fen());
 }
 
 function HandleTouchStart(event) {
@@ -319,7 +407,7 @@ function ShowBestMove() {
       'Accept': 'application/json',
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify(game.fen())
+    body: JSON.stringify({ fenString: game.fen(), elo: difficulty })
   })
     .then(function (res) {
       if (!res.ok)
@@ -401,6 +489,15 @@ $(function () {
   $('.dropdown').on("click", (function () {
     if (!gameStarted) $('.dropdown-menu').toggleClass('show');
   }));
+  $('#promotionDialog [data-promotion]').on('click', function () {
+    ChoosePromotion($(this).data('promotion'));
+  });
+  $('#promotionDialog').on('keydown', function (event) {
+    if (event.key === 'Escape') {
+      $('#promotionDialog').prop('hidden', true).removeData('pending-move');
+      promotionPending = false;
+    }
+  });
   ShowEmptyBoard();
 
   if ('ResizeObserver' in window) {

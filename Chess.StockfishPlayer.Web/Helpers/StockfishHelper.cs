@@ -6,7 +6,7 @@ namespace Chess.StockfishPlayer.Web.Helpers
     public sealed class StockfishHelper : IDisposable
     {
         private readonly object syncRoot = new();
-        private readonly IStockfish stockfish;
+        private readonly Stockfish.NET.Core.Stockfish stockfish;
 
         public StockfishHelper()
         {
@@ -23,27 +23,20 @@ namespace Chess.StockfishPlayer.Web.Helpers
             stockfish = new Stockfish.NET.Core.Stockfish(enginePath, depth: 2);
         }
 
-        public Task StartGame(int difficulty)
+        public static bool IsSupportedElo(int elo)
         {
-            if (difficulty is < 0 or > 20)
-            {
-                throw new ArgumentOutOfRangeException(nameof(difficulty), "Difficulty must be from 0 to 20.");
-            }
-
-            lock (syncRoot)
-            {
-                stockfish.SkillLevel = difficulty;
-            }
-
-            return Task.CompletedTask;
+            return elo >= Stockfish.NET.Core.Stockfish.MinimumUciElo && elo <= Stockfish.NET.Core.Stockfish.MaximumUciElo;
         }
 
-        public Task<string?> MakeMoveWithFEN(string fenString)
+        public Task<string?> MakeMoveWithFEN(string fenString, int elo)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(fenString);
+            if (!IsSupportedElo(elo))
+                throw new ArgumentOutOfRangeException(nameof(elo));
 
             lock (syncRoot)
             {
+                stockfish.SetUciElo(elo);
                 stockfish.SetFenPosition(fenString);
                 var bestMove = stockfish.GetBestMove();
 
@@ -52,17 +45,14 @@ namespace Chess.StockfishPlayer.Web.Helpers
                     return Task.FromResult<string?>(null);
                 }
 
-                var formattedMove = $"{bestMove[..2]}-{bestMove.Substring(2, 2)}";
+                var formattedMove = $"{bestMove[..2]}-{bestMove.Substring(2, 2)}{(bestMove.Length > 4 ? bestMove[4] : string.Empty)}";
                 return Task.FromResult<string?>(formattedMove);
             }
         }
 
         public void Dispose()
         {
-            if (stockfish is IDisposable disposable)
-            {
-                disposable.Dispose();
-            }
+            stockfish.Dispose();
         }
     }
 }

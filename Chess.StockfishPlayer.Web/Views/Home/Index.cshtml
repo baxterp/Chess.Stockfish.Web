@@ -1,7 +1,7 @@
 ﻿<div id="divOverlay">
     <div class="game-page">
         <header class="hero-heading">
-            <div class="eyebrow"><span class="eyebrow-mark"></span> The classic, sharpened</div>
+            @* <div class="eyebrow"><span class="eyebrow-mark"></span> The classic, sharpened</div> *@
             <h1>Stockfish <span>Chess</span></h1>
             <p class="hero-copy">A quiet board. A formidable opponent. Make your move.</p>
             <p class="hero-detail">Play as White against Stockfish, one of the world's strongest chess engines.</p>
@@ -17,13 +17,13 @@
                     <label class="control-label" for="dropdownMenuButton">Difficulty</label>
                     <div class="dropdown difficulty-dropdown">
                         <button id="dropdownMenuButton" class="btn btn-secondary dropdown-toggle difficulty-button" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                            Easiest - 1350
+                            Easiest - 1320 Elo
                         </button>
                         <div id="dropdownMenu" class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-                            <a class="dropdown-item" href="javascript:ItemSelected('0')">Easiest - 1350</a>
-                            <a class="dropdown-item" href="javascript:ItemSelected('5')">Easy</a>
-                            <a class="dropdown-item" href="javascript:ItemSelected('10')">Medium</a>
-                            <a class="dropdown-item" href="javascript:ItemSelected('20')">Hardest - 3650</a>
+                            <a class="dropdown-item" href="javascript:ItemSelected('1320')">Easiest - 1320 Elo</a>
+                            <a class="dropdown-item" href="javascript:ItemSelected('1600')">Easy - 1600 Elo</a>
+                            <a class="dropdown-item" href="javascript:ItemSelected('2200')">Medium - 2200 Elo</a>
+                            <a class="dropdown-item" href="javascript:ItemSelected('3190')">Hardest - 3190 Elo</a>
                         </div>
                     </div>
                 </div>
@@ -36,9 +36,20 @@
                     Show best move
                 </button>
 
+                <div class="game-actions">
+                    <button id="btnRestart" type="button" class="btn" onclick="RestartGame()" disabled>Restart</button>
+                    <button id="btnUndo" type="button" class="btn" onclick="UndoTurn()" disabled>Undo turn</button>
+                    <button id="btnExportPgn" type="button" class="btn" onclick="ExportPgn()" disabled>Export PGN</button>
+                </div>
+
+                <section class="move-history" aria-labelledby="moveHistoryTitle">
+                    <h3 id="moveHistoryTitle">Move history</h3>
+                    <ol id="moveHistory" aria-live="polite"></ol>
+                </section>
+
                 <div class="match-status" aria-live="polite">
                     <span class="status-indicator"></span>
-                    <span id="divMessage">Difficulty : Easiest - 1350</span>
+                    <span id="divMessage">Difficulty: Easiest - 1320 Elo</span>
                 </div>
 
                 <div class="card-footnote"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i> You’re playing the White pieces.</div>
@@ -61,5 +72,17 @@
                 </button>
             </section>
         </div> 
+
+        <div id="promotionDialog" class="promotion-backdrop" hidden>
+            <section class="promotion-dialog" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
+                <h2 id="promotionTitle">Choose promotion</h2>
+                <div class="promotion-options">
+                    <button type="button" data-promotion="q" aria-label="Promote to queen">Queen</button>
+                    <button type="button" data-promotion="r" aria-label="Promote to rook">Rook</button>
+                    <button type="button" data-promotion="b" aria-label="Promote to bishop">Bishop</button>
+                    <button type="button" data-promotion="n" aria-label="Promote to knight">Knight</button>
+                </div>
+            </section>
+        </div>
     </div>
 </div>

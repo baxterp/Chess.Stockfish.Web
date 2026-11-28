@@ -8,6 +8,9 @@ namespace Stockfish.NET.Core
 {
     public class Stockfish : IStockfish, IDisposable
     {
+        public const int MinimumUciElo = 1320;
+        public const int MaximumUciElo = 3190;
+
         #region private variables
 
         /// <summary>
@@ -55,6 +58,17 @@ namespace Stockfish.NET.Core
                 Settings.SkillLevel = SkillLevel;
                 setOption("Skill level", SkillLevel.ToString());
             }
+        }
+
+        public void SetUciElo(int elo)
+        {
+            if (elo < MinimumUciElo || elo > MaximumUciElo)
+            {
+                throw new ArgumentOutOfRangeException(nameof(elo), $"Elo must be between {MinimumUciElo} and {MaximumUciElo}.");
+            }
+
+            setOption("UCI_Elo", elo.ToString());
+            setOption("UCI_LimitStrength", "true");
         }
 
         #endregion

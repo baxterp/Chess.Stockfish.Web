@@ -23,23 +23,25 @@ namespace Chess.StockfishPlayer.Web.Controllers
 
         [HttpPost]
         [Route("StartGame")]
-        public async Task<IActionResult> StartGame([FromBody] string? difficulty)
+        public IActionResult StartGame([FromBody] string? elo)
         {
-            if (!int.TryParse(difficulty, out var skillLevel) || skillLevel is < 0 or > 20)
-                return BadRequest("Difficulty must be a number from 0 to 20.");
+            if (!int.TryParse(elo, out var eloRating) || !StockfishHelper.IsSupportedElo(eloRating))
+                return BadRequest("Elo must be between 1320 and 3190.");
 
-            await stockfishHelper.StartGame(skillLevel);
             return Json(200);
         }
 
         [HttpPost]
         [Route("MakeMoveWithFEN")]
-        public async Task<IActionResult> MakeMoveWithFEN([FromBody] string? fenString)
+        public async Task<IActionResult> MakeMoveWithFEN([FromBody] EngineMoveRequest? request)
         {
-            if (string.IsNullOrWhiteSpace(fenString))
+            if (request is null || string.IsNullOrWhiteSpace(request.FenString))
                 return BadRequest("A FEN position is required.");
 
-            var result = await stockfishHelper.MakeMoveWithFEN(fenString);
+            if (!StockfishHelper.IsSupportedElo(request.Elo))
+                return BadRequest("Elo must be between 1320 and 3190.");
+
+            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo);
 
             if (!string.IsNullOrEmpty(result))
                 return Json(result);
@@ -49,12 +51,15 @@ namespace Chess.StockfishPlayer.Web.Controllers
 
         [HttpPost]
         [Route("ShowBestMove")]
-        public async Task<IActionResult> ShowBestMove([FromBody] string? fenString)
+        public async Task<IActionResult> ShowBestMove([FromBody] EngineMoveRequest? request)
         {
-            if (string.IsNullOrWhiteSpace(fenString))
+            if (request is null || string.IsNullOrWhiteSpace(request.FenString))
                 return BadRequest("A FEN position is required.");
 
-            var result = await stockfishHelper.MakeMoveWithFEN(fenString);
+            if (!StockfishHelper.IsSupportedElo(request.Elo))
+                return BadRequest("Elo must be between 1320 and 3190.");
+
+            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo);
             return Json(result);
         }
 
