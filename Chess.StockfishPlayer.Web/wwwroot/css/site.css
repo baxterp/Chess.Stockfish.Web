@@ -323,6 +323,47 @@ a:focus-visible {
     font-size: 0.82rem;
 }
 
+.serious-analysis {
+    width: 100%;
+    margin-top: 16px;
+}
+
+.analysis-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--accent-deep);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.analysis-toggle input {
+    accent-color: var(--accent-deep);
+}
+
+#seriousAnalysisText {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 5.5rem;
+    max-height: 35vh;
+    margin-top: 9px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 10px 12px;
+    color: #514136;
+    background: var(--paper);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    resize: none;
+}
+
+#seriousAnalysisText[hidden] {
+    display: none;
+}
+
 .promotion-backdrop:not([hidden]) {
     position: fixed;
     z-index: 2000;
@@ -578,6 +619,10 @@ a:focus-visible {
 
     .evaluation-label {
         font-size: 0.69rem;
+    }
+
+    #seriousAnalysisText {
+        max-height: 30vh;
     }
 }
 

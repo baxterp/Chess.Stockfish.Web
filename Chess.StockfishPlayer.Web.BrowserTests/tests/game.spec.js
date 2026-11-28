@@ -5,7 +5,12 @@ test.beforeEach(async ({ page }) => {
 		const request = route.request().postDataJSON();
 		expect(request.elo).toBeGreaterThanOrEqual(1320);
 		expect(request.elo).toBeLessThanOrEqual(3190);
-		await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ bestMove: 'e7-e5', evaluationType: 'cp', evaluationValue: 35 }) });
+		const moveCount = request.fenString.split(' ')[5];
+		const evaluationValue = moveCount === '1' ? -35 : 35;
+		await route.fulfill({
+			contentType: 'application/json',
+			body: JSON.stringify({ bestMove: 'e7-e5', evaluationType: 'cp', evaluationValue })
+		});
 	});
 	await page.route('**/ShowBestMove', async route => {
 		const request = route.request().postDataJSON();
@@ -86,4 +91,37 @@ test('requests full-strength Stockfish for the hardest preset', async ({ page })
 	await page.getByRole('button', { name: 'Show best move' }).first().click();
 	await expect.poll(() => receivedRequest?.fullStrength).toBe(true);
 	expect(receivedRequest.elo).toBe(1320);
+});
+
+test('shows optional serious game commentary and updates it with moves', async ({ page }) => {
+	const commentary = page.locator('#seriousAnalysisText');
+	await expect(commentary).toBeHidden();
+	await page.getByRole('checkbox', { name: 'Serious Game Analysis' }).check();
+	await expect(commentary).toBeVisible();
+	await expect.poll(() => commentary.evaluate(element => element.scrollHeight <= element.clientHeight || getComputedStyle(element).overflowY === 'auto')).toBe(true);
+	const initialComment = await commentary.inputValue();
+	await page.locator('#myBoard .square-e2').click();
+	await page.locator('#myBoard .square-e4').click();
+	await expect(commentary).toHaveValue('');
+	await page.evaluate(() => {
+		window.commentaryUpdates = [];
+		const textarea = document.getElementById('seriousAnalysisText');
+		const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+		Object.defineProperty(textarea, 'value', {
+			get: () => valueDescriptor.get.call(textarea),
+			set: value => {
+				window.commentaryUpdates.push(value);
+				valueDescriptor.set.call(textarea, value);
+			}
+		});
+	});
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	await expect(commentary).not.toHaveValue(initialComment);
+	await expect(commentary).toHaveValue(/Stockfish replied e5/);
+	const commentaryUpdates = await page.evaluate(() => window.commentaryUpdates);
+	expect(commentaryUpdates.some(line => line.includes('You played e4'))).toBe(true);
+	expect(commentaryUpdates.some(line => line.includes('Stockfish replied e5'))).toBe(true);
+	expect(commentaryUpdates.every(line => /GothamChess|GMHikaru|Anna Cramling|Magnus|Dina Belenkaya/.test(line))).toBe(true);
+	await page.getByRole('checkbox', { name: 'Serious Game Analysis' }).uncheck();
+	await expect(commentary).toBeHidden();
 });
