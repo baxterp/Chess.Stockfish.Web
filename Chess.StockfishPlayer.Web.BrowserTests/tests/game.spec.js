@@ -62,6 +62,32 @@ test('plays as Black and lets Stockfish make the opening move', async ({ page })
 	await expect(page.locator('#moveHistory')).toContainText('e4');
 });
 
+test('shows a checkmate result with the reason and winner', async ({ page }) => {
+	await page.evaluate(() => {
+		game.load('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3');
+		board.position(game.fen());
+		UpdateGameStatus();
+	});
+
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(page.locator('#gameResultTitle')).toHaveText('Defeat');
+	await expect(page.locator('#gameResultReason')).toHaveText('Black wins by checkmate.');
+	await page.getByRole('button', { name: 'Back to the board' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('explains a stalemate draw', async ({ page }) => {
+	await page.evaluate(() => {
+		game.load('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
+		board.position(game.fen());
+		UpdateGameStatus();
+	});
+
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(page.locator('#gameResultTitle')).toHaveText('Draw');
+	await expect(page.locator('#gameResultReason')).toContainText('stalemate');
+});
+
 test('supports click-to-move, history, undo and restart', async ({ page }) => {
 	await expect(page.locator('#evaluationLabel')).toHaveText(/^[+-]?\d+\.\d{2}$/);
 	await expect(page.locator('#evaluationBar')).toHaveAttribute('role', 'meter');

@@ -4,7 +4,7 @@
             <div class="eyebrow"><span class="eyebrow-mark"></span> The most classic game</div>
             <h1>Stockfish <span>Chess</span></h1>
             <p class="hero-copy">A chess project built as a practical way to explore web development.</p>
-            <p class="hero-detail">It brings together a few technologies and ideas I’ve been learning. Feel free to look around and play a game.</p>
+            <p class="hero-detail">It brings together a few technologies and ideas I’ve been learning. Feel free to explore the project.</p>
             <div class="hero-actions">
                 <button id="themeModeToggle" class="theme-mode-toggle" type="button" aria-pressed="false">
                     <i class="fa-solid fa-moon" aria-hidden="true"></i>
@@ -132,6 +132,16 @@
                     <button type="button" data-promotion="b" aria-label="Promote to bishop">Bishop</button>
                     <button type="button" data-promotion="n" aria-label="Promote to knight">Knight</button>
                 </div>
+            </section>
+        </div>
+
+        <div id="gameResultDialog" class="game-result-backdrop" hidden>
+            <section class="game-result-dialog" role="dialog" aria-modal="true" aria-labelledby="gameResultTitle" aria-describedby="gameResultReason">
+                <div class="game-result-emblem" aria-hidden="true">♛</div>
+                <p class="game-result-kicker">The final move</p>
+                <h2 id="gameResultTitle"></h2>
+                <p id="gameResultReason"></p>
+                <button id="dismissGameResult" class="btn start-button" type="button">Back to the board</button>
             </section>
         </div>
     </div>

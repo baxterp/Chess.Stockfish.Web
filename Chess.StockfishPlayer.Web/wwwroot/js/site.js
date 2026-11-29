@@ -310,6 +310,7 @@ function RestartGame() {
   if (!gameStarted || engineThinking || gameStarting)
     return;
 
+  $('#gameResultDialog').prop('hidden', true);
   engineThinking = true;
   game.reset();
   board.position('start');
@@ -706,6 +707,40 @@ function ClearTouchSelection() {
     });
 }
 
+function ShowGameResult() {
+  var title;
+  var reason;
+
+  if (game.in_checkmate()) {
+    var winner = game.turn() === 'w' ? 'Black' : 'White';
+    var playerWon = game.turn() !== playerColor;
+    title = playerWon ? 'Victory' : 'Defeat';
+    reason = winner + ' wins by checkmate.';
+  } else {
+    title = 'Draw';
+    if (game.in_stalemate())
+      reason = 'The player to move has no legal moves and is not in check, so the game is a stalemate.';
+    else if (game.in_threefold_repetition())
+      reason = 'The same position occurred three times, so the game is drawn by repetition.';
+    else if (game.insufficient_material())
+      reason = 'Neither side has enough material left to force checkmate.';
+    else if (parseInt(game.fen().split(' ')[4], 10) >= 100)
+      reason = 'No pawn move or capture occurred in the last fifty moves by each side.';
+    else
+      reason = 'The game ended in a draw under the rules of chess.';
+  }
+
+  $('#gameResultTitle').text(title);
+  $('#gameResultReason').text(reason);
+  $('#gameResultDialog').prop('hidden', false);
+  $('#dismissGameResult').trigger('focus');
+}
+
+function DismissGameResult() {
+  $('#gameResultDialog').prop('hidden', true);
+  $('#btnRestart').trigger('focus');
+}
+
 function UpdateGameStatus() {
   if (game.in_checkmate()) {
     divMessage.html(game.turn() === playerColor ? 'Checkmate. Stockfish wins.' : 'Checkmate. You win.');
@@ -716,6 +751,8 @@ function UpdateGameStatus() {
   } else {
     divMessage.html('');
   }
+  if (game.game_over())
+    ShowGameResult();
   UpdateSeriousAnalysis();
 }
 
@@ -724,6 +761,11 @@ $(function () {
   SetDarkMode(localStorage.getItem('chessSiteMode') !== 'normal');
   $('#themeModeToggle').on('click', function () {
     SetDarkMode(!document.body.classList.contains('dark-mode'));
+  });
+  $('#dismissGameResult').on('click', DismissGameResult);
+  $('#gameResultDialog').on('keydown', function (event) {
+    if (event.key === 'Escape')
+      DismissGameResult();
   });
   var boardElement = document.getElementById('myBoard');
   boardElement.addEventListener('touchstart', HandleTouchStart, { capture: true, passive: false });

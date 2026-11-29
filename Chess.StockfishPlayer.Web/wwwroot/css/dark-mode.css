@@ -92,6 +92,12 @@ body.dark-mode .promotion-dialog {
     background: #22252b;
 }
 
+body.dark-mode .game-result-dialog {
+    border-color: rgba(211, 164, 119, 0.68);
+    background: linear-gradient(145deg, #292a31, #15161a 72%);
+    box-shadow: 0 0 0 1px rgba(232, 226, 217, 0.1), 0 24px 90px rgba(0, 0, 0, 0.75), 0 0 44px rgba(211, 164, 119, 0.18);
+}
+
 body.dark-mode .promotion-options button {
     border-color: rgba(211, 164, 119, 0.42);
     color: #f0c79f;
