@@ -142,6 +142,17 @@ body.dark-mode .theme-mode-toggle {
     transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
+.hero-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.github-repo-link {
+    text-decoration: none;
+}
+
 .theme-mode-toggle:hover,
 .theme-mode-toggle:focus-visible {
     border-color: var(--accent);
