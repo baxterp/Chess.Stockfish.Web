@@ -104,6 +104,22 @@ test('defaults to original chess pieces and can switch themes without resetting 
 	await expect(page.locator('#moveHistory')).toContainText('e5');
 });
 
+test('defaults to dark mode and remembers the selected mode', async ({ page }) => {
+	await expect(page.locator('body')).toHaveClass(/dark-mode/);
+	await expect(page.locator('#pieceThemeSelect')).toHaveCSS('background-image', 'none');
+	const modeToggle = page.getByRole('button', { name: 'Light mode' });
+	await expect(modeToggle).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.game-card').first()).toHaveCSS('background-color', 'rgba(34, 37, 43, 0.92)');
+
+	await modeToggle.click();
+	await expect(page.locator('body')).not.toHaveClass(/dark-mode/);
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Dark mode' })).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('body')).not.toHaveClass(/dark-mode/);
+	await page.getByRole('button', { name: 'Dark mode' }).click();
+	await expect(page.locator('body')).toHaveClass(/dark-mode/);
+});
+
 test('shows best-move highlight and exports PGN', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show best move' }).first().click();
 	await expect(page.locator('#evaluationLabel')).toHaveText('+0.42');

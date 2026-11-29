@@ -64,6 +64,17 @@ function ChangePieceTheme() {
   ApplyPieceTheme(true);
 }
 
+function SetDarkMode(enabled) {
+  document.body.classList.toggle('dark-mode', enabled);
+  $('#themeModeToggle')
+    .attr('aria-pressed', enabled.toString())
+    .find('span').text(enabled ? 'Light mode' : 'Dark mode');
+  $('#themeModeToggle i')
+    .toggleClass('fa-moon', !enabled)
+    .toggleClass('fa-sun', enabled);
+  localStorage.setItem('chessSiteMode', enabled ? 'dark' : 'normal');
+}
+
 function HideOverlay() {
   $("body").LoadingOverlay("hide");
 }
@@ -694,6 +705,10 @@ function UpdateGameStatus() {
 
 $(function () {
   divMessage = $('#divMessage');
+  SetDarkMode(localStorage.getItem('chessSiteMode') !== 'normal');
+  $('#themeModeToggle').on('click', function () {
+    SetDarkMode(!document.body.classList.contains('dark-mode'));
+  });
   var boardElement = document.getElementById('myBoard');
   boardElement.addEventListener('touchstart', HandleTouchStart, { capture: true, passive: false });
   boardElement.addEventListener('touchend', HandleTouchEnd, { capture: true, passive: false });
