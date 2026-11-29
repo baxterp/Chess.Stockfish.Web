@@ -15,6 +15,7 @@ var promotionPending = false;
 var lastEvaluation = null;
 var lastCommentaryKey = null;
 var commentaryRequestId = 0;
+var playerColor = 'w';
 
 function CreateChessboard(position, draggable) {
   var selectedTheme = $('#pieceThemeSelect').val();
@@ -31,7 +32,8 @@ function CreateChessboard(position, draggable) {
             : '/lib/chessboard/img/chesspieces/wikipedia/{piece}.png';
   var options = {
     position: position,
-    pieceTheme: pieceTheme
+    pieceTheme: pieceTheme,
+    orientation: playerColor === 'b' ? 'black' : 'white'
   };
 
   if (draggable) {
@@ -64,6 +66,10 @@ function ChangePieceTheme() {
   ApplyPieceTheme(true);
 }
 
+function PlayerColorName() {
+  return playerColor === 'b' ? 'Black' : 'White';
+}
+
 function SetDarkMode(enabled) {
   document.body.classList.toggle('dark-mode', enabled);
   $('#themeModeToggle')
@@ -93,6 +99,7 @@ function ShowOverlay(message) {
 
 function DisableControls() {
   $('#dropdownMenuButton').addClass('disabled').prop('disabled', true);
+  $('#playerColorSelect').prop('disabled', true);
   $('#btnStart').addClass('disabled');
   $('#btnStart').prop("disabled", true);
   $('.show-best-move-button').prop('disabled', false);
@@ -104,6 +111,8 @@ function StartGame() {
     return;
 
   console.log('Start game');
+  playerColor = $('#playerColorSelect').val() || 'w';
+  $('#playerColorLabel').text(PlayerColorName());
   gameStarting = true;
   ShowOverlay('Loading...');
 
@@ -129,9 +138,12 @@ function StartGame() {
       DisableControls();
       $('#btnRestart, #btnUndo, #btnExportPgn').prop('disabled', false);
       UpdateGameControls();
-      divMessage.html('Game started. You are White.');
+      divMessage.html(playerColor === 'w' ? 'Game started. You are White.' : 'Game started. Stockfish is playing White.');
       UpdateSeriousAnalysis();
-      RefreshEvaluation().finally(function () {
+      if (playerColor === 'b')
+        return RequestStockfishMove(false);
+
+      return RefreshEvaluation().finally(function () {
         engineThinking = false;
         $('.show-best-move-button').prop('disabled', false);
       });
@@ -161,7 +173,7 @@ function ItemSelected(difficultyIN) {
     2200: 'Medium - 2200 Elo',
     3190: 'Hardest - 3190 Elo'
   };
-  var label = fullStrength ? 'Full strength - ~3650 Elo (estimate)' : labels[difficulty];
+  var label = fullStrength ? 'Full strength - ~3650 Elo' : labels[difficulty];
   divMessage.html('Difficulty: ' + label);
   $('#dropdownMenuButton').text(label);
 }
@@ -170,8 +182,8 @@ function onDragStart(source, piece) {
   return !touchInputInProgress &&
     gameStarted &&
     !engineThinking &&
-    game.turn() === 'w' &&
-    piece.charAt(0) === 'w';
+    game.turn() === playerColor &&
+    piece.charAt(0) === playerColor;
 }
 
 function onDrop(source, target) {
@@ -183,11 +195,11 @@ function onDrop(source, target) {
 }
 
 function TryMakePlayerMove(source, target) {
-  if (!gameStarted || engineThinking || game.turn() !== 'w')
+  if (!gameStarted || engineThinking || game.turn() !== playerColor)
     return false;
 
   var piece = game.get(source);
-  if (!piece || piece.color !== 'w')
+  if (!piece || piece.color !== playerColor)
     return false;
 
   var piece = game.get(source);
@@ -213,30 +225,29 @@ function CompletePlayerMove(source, target, promotion) {
   UpdateGameControls();
   ClearSeriousAnalysisForNextMove();
 
-  var newFen = game.fen();
   if (game.game_over()) {
     $('.show-best-move-button').prop('disabled', true);
     UpdateGameStatus();
     return true;
   }
 
-  const jsonData = {
-    fenString: newFen,
-    elo: difficulty,
-    fullStrength: fullStrength
-  };
+  RequestStockfishMove(true);
 
+  return true;
+}
+
+function RequestStockfishMove(undoPlayerMoveOnFailure) {
   engineThinking = true;
   $('.show-best-move-button').prop('disabled', true);
   ShowOverlay('Stockfish thinking...');
-  fetch('/MakeMoveWithFEN', {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(jsonData)
-    })
+  return fetch('/MakeMoveWithFEN', {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ fenString: game.fen(), elo: difficulty, fullStrength: fullStrength, moveCount: game.history().length })
+  })
     .then(function (res) {
       if (!res.ok)
         throw new Error('Stockfish request failed.');
@@ -278,7 +289,8 @@ function CompletePlayerMove(source, target, promotion) {
     })
     .catch(function (error) {
       console.error(error);
-      game.undo();
+      if (undoPlayerMoveOnFailure)
+        game.undo();
       board.position(game.fen());
       UpdateMoveHistory();
       UpdateGameControls();
@@ -292,7 +304,6 @@ function CompletePlayerMove(source, target, promotion) {
       HideOverlay();
     });
 
-  return true;
 }
 
 function RestartGame() {
@@ -308,9 +319,13 @@ function RestartGame() {
   UpdateMoveHistory();
   UpdateGameControls();
   $('.show-best-move-button').prop('disabled', false);
-  divMessage.html('Game restarted. You are White.');
+  divMessage.html(playerColor === 'w' ? 'Game restarted. You are White.' : 'Game restarted. Stockfish is playing White.');
   lastEvaluation = null;
   UpdateSeriousAnalysis();
+  if (playerColor === 'b') {
+    RequestStockfishMove(false);
+    return;
+  }
   RefreshEvaluation().finally(function () { engineThinking = false; });
 }
 
@@ -320,7 +335,7 @@ function UndoTurn() {
 
   engineThinking = true;
   game.undo();
-  if (game.turn() === 'b' && game.history().length > 0)
+  if (game.turn() !== playerColor && game.history().length > 0)
     game.undo();
 
   board.position(game.fen());
@@ -329,7 +344,7 @@ function UndoTurn() {
   UpdateMoveHistory();
   UpdateGameControls();
   $('.show-best-move-button').prop('disabled', false);
-  divMessage.html('Turn undone. You are White.');
+  divMessage.html('Turn undone. You are ' + PlayerColorName() + '.');
   UpdateSeriousAnalysis();
   RefreshEvaluation().finally(function () { engineThinking = false; });
 }
@@ -346,7 +361,8 @@ function UpdateMoveHistory() {
 }
 
 function UpdateGameControls() {
-  $('#btnUndo').prop('disabled', engineThinking || game.history().length === 0);
+  var minimumUndoMoves = playerColor === 'b' ? 2 : 1;
+  $('#btnUndo').prop('disabled', engineThinking || game.history().length < minimumUndoMoves);
   $('#btnExportPgn').prop('disabled', game.history().length === 0);
 }
 
@@ -425,12 +441,12 @@ function HandleBoardMouseDown(event) {
 }
 
 function HandleSquareTap(square) {
-  if (!gameStarted || engineThinking || game.turn() !== 'w')
+  if (!gameStarted || engineThinking || game.turn() !== playerColor)
     return;
 
   var piece = game.get(square);
   if (selectedSquare === null) {
-    if (piece && piece.color === 'w')
+    if (piece && piece.color === playerColor)
       SelectTouchSquare(square);
     return;
   }
@@ -440,7 +456,7 @@ function HandleSquareTap(square) {
     return;
   }
 
-  if (piece && piece.color === 'w') {
+  if (piece && piece.color === playerColor) {
     SelectTouchSquare(square);
     return;
   }
@@ -469,7 +485,7 @@ function SelectTouchSquare(square) {
 }
 
 function ShowBestMove() {
-  if (!gameStarted || engineThinking || game.turn() !== 'w' || game.game_over())
+  if (!gameStarted || engineThinking || game.turn() !== playerColor || game.game_over())
     return;
 
   ClearTouchSelection();
@@ -692,11 +708,11 @@ function ClearTouchSelection() {
 
 function UpdateGameStatus() {
   if (game.in_checkmate()) {
-    divMessage.html(game.turn() === 'w' ? 'Checkmate. Stockfish wins.' : 'Checkmate. You win.');
+    divMessage.html(game.turn() === playerColor ? 'Checkmate. Stockfish wins.' : 'Checkmate. You win.');
   } else if (game.in_draw()) {
     divMessage.html('Game drawn.');
   } else if (game.in_check()) {
-    divMessage.html(game.turn() === 'w' ? 'You are in check.' : 'Stockfish is in check.');
+    divMessage.html(game.turn() === playerColor ? 'You are in check.' : 'Stockfish is in check.');
   } else {
     divMessage.html('');
   }
@@ -743,6 +759,12 @@ $(function () {
     }
   });
   $('#pieceThemeSelect').on('change', ChangePieceTheme);
+  $('#playerColorSelect').on('change', function () {
+    playerColor = this.value;
+    $('#playerColorLabel').text(PlayerColorName());
+    if (board)
+      board = CreateChessboard(game.fen(), gameStarted);
+  });
   ApplyPieceTheme(false);
   ShowEmptyBoard();
 

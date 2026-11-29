@@ -45,6 +45,14 @@
                     </select>
                 </div>
 
+                <div class="control-group">
+                    <label class="control-label" for="playerColorSelect">Play as</label>
+                    <select id="playerColorSelect" class="form-select difficulty-button" aria-label="Choose your color">
+                        <option value="w" selected>White</option>
+                        <option value="b">Black</option>
+                    </select>
+                </div>
+
                 <button id="btnStart" type="button" onclick="StartGame()" class="btn btn-primary start-button">
                     <span>Start game</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </button>
@@ -69,7 +77,7 @@
                     <span id="divMessage">Difficulty: Easiest - 1320 Elo</span>
                 </div>
 
-                <div class="card-footnote"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i> You’re playing the White pieces.</div>
+                <div class="card-footnote"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i> You’re playing the <span id="playerColorLabel">White</span> pieces.</div>
             </section>
 
             <section class="game-card board-card" aria-label="Chessboard">

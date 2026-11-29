@@ -5,11 +5,15 @@ test.beforeEach(async ({ page }) => {
 		const request = route.request().postDataJSON();
 		expect(request.elo).toBeGreaterThanOrEqual(1320);
 		expect(request.elo).toBeLessThanOrEqual(3190);
-		const moveCount = request.fenString.split(' ')[5];
+		const fenFields = request.fenString.split(' ');
+		const moveCount = fenFields[5];
 		const evaluationValue = moveCount === '1' ? -35 : 35;
+		const bestMove = fenFields[1] === 'b'
+			? 'e7-e5'
+			: moveCount === '1' ? 'e2-e4' : 'c2-c4';
 		await route.fulfill({
 			contentType: 'application/json',
-			body: JSON.stringify({ bestMove: 'e7-e5', evaluationType: 'cp', evaluationValue })
+			body: JSON.stringify({ bestMove, evaluationType: 'cp', evaluationValue })
 		});
 	});
 	await page.route('**/ShowBestMove', async route => {
@@ -29,10 +33,33 @@ test.beforeEach(async ({ page }) => {
 		});
 	});
 	await page.goto('/');
-	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength')) {
+	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength') && !test.info().title.includes('plays as Black')) {
 		await page.getByRole('button', { name: /Start game/ }).click();
-		await expect(page.getByText('Game started. You are White.')).toBeVisible();
+		await expect(page.getByText(/Game started\. You are White\.|Game started\. Stockfish is playing White\./)).toBeVisible();
 	}
+});
+
+test('plays as Black and lets Stockfish make the opening move', async ({ page }) => {
+	await page.locator('#playerColorSelect').selectOption('b');
+	await page.getByRole('button', { name: /Start game/ }).click();
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	await expect(page.locator('#playerColorLabel')).toHaveText('Black');
+	await expect.poll(async () => {
+		const a8 = await page.locator('#myBoard .square-a8').boundingBox();
+		const h8 = await page.locator('#myBoard .square-h8').boundingBox();
+		return a8.x > h8.x;
+	}).toBe(true);
+
+	await page.locator('#myBoard .square-d7').click();
+	await page.locator('#myBoard .square-d5').click();
+	await expect(page.locator('#moveHistory')).toContainText('d5');
+	await expect(page.locator('#moveHistory')).toContainText('c4');
+
+	await page.getByRole('button', { name: 'Undo turn' }).click();
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	await expect(page.locator('#moveHistory')).not.toContainText('d5');
+	await page.getByRole('button', { name: 'Restart' }).click();
+	await expect(page.locator('#moveHistory')).toContainText('e4');
 });
 
 test('supports click-to-move, history, undo and restart', async ({ page }) => {
@@ -157,7 +184,7 @@ test('uses selected Elo per request', async ({ page }) => {
 
 test('requests full-strength Stockfish for the hardest preset', async ({ page }) => {
 	await page.locator('#dropdownMenuButton').click();
-	await page.getByRole('link', { name: /Full strength - ~3650 Elo \(estimate\)/ }).click();
+	await page.getByRole('link', { name: /Full strength - ~3650/ }).click();
 	await page.getByRole('button', { name: /Start game/ }).click();
 	await expect(page.getByText('Game started. You are White.')).toBeVisible();
 	const bestMoveRequest = page.waitForRequest(request => request.url().endsWith('/ShowBestMove'));
