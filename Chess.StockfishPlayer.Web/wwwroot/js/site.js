@@ -107,6 +107,11 @@ function DisableControls() {
 }
 
 function StartGame() {
+  if (game.game_over()) {
+    window.location.reload();
+    return;
+  }
+
   if (gameStarting || gameStarted)
     return;
 
@@ -732,6 +737,7 @@ function ShowGameResult() {
 
   $('#gameResultTitle').text(title);
   $('#gameResultReason').text(reason);
+  $('#btnStart').removeClass('disabled').prop('disabled', false).find('span').text('Restart game');
   $('#gameResultDialog').prop('hidden', false);
   $('#dismissGameResult').trigger('focus');
 }

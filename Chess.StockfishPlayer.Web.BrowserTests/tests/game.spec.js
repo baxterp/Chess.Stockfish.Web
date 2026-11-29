@@ -72,8 +72,15 @@ test('shows a checkmate result with the reason and winner', async ({ page }) => 
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await expect(page.locator('#gameResultTitle')).toHaveText('Defeat');
 	await expect(page.locator('#gameResultReason')).toHaveText('Black wins by checkmate.');
+	await expect(page.locator('#btnStart')).toBeEnabled();
+	await expect(page.locator('#btnStart')).toContainText('Restart game');
 	await page.getByRole('button', { name: 'Back to the board' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
+
+	const reloadPromise = page.waitForEvent('load');
+	await page.locator('#btnStart').click();
+	await reloadPromise;
+	await expect(page.locator('#btnStart')).toContainText('Start game');
 });
 
 test('explains a stalemate draw', async ({ page }) => {
