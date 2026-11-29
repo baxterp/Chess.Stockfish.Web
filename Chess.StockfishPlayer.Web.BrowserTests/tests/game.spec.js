@@ -8,9 +8,10 @@ test.beforeEach(async ({ page }) => {
 		const fenFields = request.fenString.split(' ');
 		const moveCount = fenFields[5];
 		const evaluationValue = moveCount === '1' ? -35 : 35;
+		const isInitialPosition = fenFields[0] === 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 		const bestMove = fenFields[1] === 'b'
-			? 'e7-e5'
-			: moveCount === '1' ? 'e2-e4' : 'c2-c4';
+			? fenFields[5] === '1' ? 'e7-e5' : fenFields[5] === '2' ? 'b8-c6' : 'e5-d4'
+			: isInitialPosition ? 'e2-e4' : 'c2-c4';
 		await route.fulfill({
 			contentType: 'application/json',
 			body: JSON.stringify({ bestMove, evaluationType: 'cp', evaluationValue })
@@ -248,14 +249,26 @@ test('shows optional serious game commentary and updates it with moves', async (
 	await expect.poll(() => commentary.evaluate(element => element.scrollHeight <= element.clientHeight || getComputedStyle(element).overflowY === 'auto')).toBe(true);
 	await page.locator('#myBoard .square-e2').click();
 	await page.locator('#myBoard .square-e4').click();
+	await expect(page.locator('#moveHistory')).toContainText('e5');
 	await expect(commentary).toHaveValue('');
-	await expect(page.locator('#moveHistory')).toContainText('e4');
-	await expect(commentary).toHaveValue(/Generated quip about e5/);
+	expect(commentaryRequests).toBe(requestsWhileDisabled);
+	await page.locator('#myBoard .square-g1').click();
+	await page.locator('#myBoard .square-f3').click();
+	await expect(page.locator('#moveHistory')).toContainText('Nf3');
+	await expect(page.locator('#moveHistory')).toContainText('Nc6');
+	await expect(commentary).toHaveValue(/Generated quip about Nc6/);
 	expect(commentaryRequests).toBeGreaterThan(requestsWhileDisabled);
-	expect(sarcasmModes).toContain(false);
+	const requestsAfterTwoMovesEach = commentaryRequests;
 	await sarcasmToggle.check();
 	await expect.poll(() => sarcasmModes.includes(true)).toBe(true);
-	await expect(commentary).toHaveValue(/Generated quip about e5/);
+	await expect(commentary).toHaveValue(/Generated quip about Nc6/);
+	expect(commentaryRequests).toBeGreaterThan(requestsAfterTwoMovesEach);
+	await page.locator('#myBoard .square-e2').click();
+	await page.locator('#myBoard .square-d2').click();
+	await page.locator('#myBoard .square-d4').click();
+	await expect(commentary).toHaveValue('');
+	await expect(page.locator('#moveHistory')).toContainText('d4');
+	await expect(commentary).toHaveValue(/Generated quip about exd4/);
 	expect(await commentary.inputValue()).not.toMatch(/GothamChess|GMHikaru|Anna Cramling|Magnus|Dina Belenkaya|Botez sisters/);
 	await seriousToggle.uncheck();
 	await expect(commentary).toBeHidden();

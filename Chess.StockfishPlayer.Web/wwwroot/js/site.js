@@ -601,6 +601,14 @@ function UpdateSeriousAnalysis() {
   if (!$('#seriousAnalysisToggle').prop('checked'))
     return;
 
+  if (game.history().length < 4) {
+    commentaryRequestId++;
+    lastCommentaryKey = null;
+    $('#seriousAnalysisText').val('');
+    ResizeSeriousAnalysis();
+    return;
+  }
+
   var currentFen = game.fen();
   var evaluationKey = lastEvaluation ? lastEvaluation.type + ':' + lastEvaluation.value : 'unknown';
   var commentaryKey = currentFen + '|' + evaluationKey + '|' + $('#addSarcasmToggle').prop('checked');
