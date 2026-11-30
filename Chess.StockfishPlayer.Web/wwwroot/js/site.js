@@ -15,6 +15,8 @@ var promotionPending = false;
 var lastEvaluation = null;
 var lastCommentaryKey = null;
 var commentaryRequestId = 0;
+var analysisStreamTimer = null;
+var analysisStreamDismissTimer = null;
 var playerColor = 'w';
 
 function CreateChessboard(position, draggable) {
@@ -598,6 +600,7 @@ function UpdateSeriousAnalysis() {
     commentaryRequestId++;
     lastCommentaryKey = null;
     $('#seriousAnalysisText').val('');
+    ClearAnalysisStream();
     ResizeSeriousAnalysis();
     return;
   }
@@ -610,14 +613,67 @@ function UpdateSeriousAnalysis() {
 
   lastCommentaryKey = commentaryKey;
   $('#seriousAnalysisText').val('');
+  ClearAnalysisStream();
   RequestAiCommentary(currentFen, commentaryKey);
 }
 
+function ClearAnalysisStream() {
+  if (analysisStreamTimer !== null) {
+    clearTimeout(analysisStreamTimer);
+    analysisStreamTimer = null;
+  }
+  if (analysisStreamDismissTimer !== null) {
+    clearTimeout(analysisStreamDismissTimer);
+    analysisStreamDismissTimer = null;
+  }
+  $('#analysisStreamOverlay').prop('hidden', true);
+  $('#analysisStreamText').text('');
+}
+
+function StreamAnalysisText(text) {
+  ClearAnalysisStream();
+  if (!text || !$('#seriousAnalysisToggle').prop('checked') || !$('#analysisOverlayToggle').prop('checked'))
+    return;
+
+  var overlay = document.getElementById('analysisStreamOverlay');
+  var output = document.getElementById('analysisStreamText');
+  var index = 0;
+  function dismissAfterMessage() {
+    analysisStreamDismissTimer = setTimeout(function () {
+      overlay.hidden = true;
+      analysisStreamDismissTimer = null;
+    }, 1800);
+  }
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    overlay.hidden = false;
+    output.textContent = text;
+    dismissAfterMessage();
+    return;
+  }
+  overlay.hidden = false;
+
+  function typeNextCharacter() {
+    if (index >= text.length) {
+      analysisStreamTimer = null;
+      dismissAfterMessage();
+      return;
+    }
+
+    output.textContent += text.charAt(index++);
+    analysisStreamTimer = setTimeout(typeNextCharacter, 28);
+  }
+
+  typeNextCharacter();
+}
+
 function ClearSeriousAnalysisForNextMove() {
+  ClearAnalysisStream();
   if ($('#seriousAnalysisToggle').prop('checked')) {
     commentaryRequestId++;
     lastCommentaryKey = null;
     $('#seriousAnalysisText').val('');
+    ClearAnalysisStream();
     ResizeSeriousAnalysis();
   }
 }
@@ -663,10 +719,14 @@ function RequestAiCommentary(fen, commentaryKey) {
         return;
 
       if (result && typeof result.commentary === 'string' && result.commentary.trim()) {
-        $('#seriousAnalysisText').val(result.commentary.trim());
+        var commentary = result.commentary.trim();
+        $('#seriousAnalysisText').val(commentary);
+        StreamAnalysisText(commentary);
         ResizeSeriousAnalysis();
       } else {
-        $('#seriousAnalysisText').val('ChatGPT did not return a commentary response.');
+        var emptyResponse = 'ChatGPT did not return a commentary response.';
+        $('#seriousAnalysisText').val(emptyResponse);
+        StreamAnalysisText(emptyResponse);
       }
     })
     .catch(function () {
@@ -791,8 +851,23 @@ $(function () {
   });
   $('#seriousAnalysisToggle').on('change', function () {
     $('#seriousAnalysisText').prop('hidden', !this.checked);
+    if (!this.checked) {
+      commentaryRequestId++;
+      lastCommentaryKey = null;
+      ClearAnalysisStream();
+    }
     if (this.checked)
       UpdateSeriousAnalysis();
+  });
+  $('#analysisOverlayToggle').on('change', function () {
+    if (!this.checked) {
+      ClearAnalysisStream();
+      return;
+    }
+
+    var existingAnalysis = $('#seriousAnalysisText').val();
+    if ($('#seriousAnalysisToggle').prop('checked') && existingAnalysis)
+      StreamAnalysisText(existingAnalysis);
   });
   $('#addSarcasmToggle').on('change', function () {
     if ($('#seriousAnalysisToggle').prop('checked')) {
@@ -800,6 +875,7 @@ $(function () {
       UpdateSeriousAnalysis();
     }
   });
+  $('#dismissAnalysisStream').on('click', ClearAnalysisStream);
   $('#seriousAnalysisText').prop('hidden', !$('#seriousAnalysisToggle').prop('checked'));
   $('#promotionDialog').on('keydown', function (event) {
     if (event.key === 'Escape') {

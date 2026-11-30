@@ -1,4 +1,14 @@
 ﻿<div id="divOverlay">
+    <section id="analysisStreamOverlay" class="analysis-stream-overlay" aria-label="Game analysis" hidden>
+        <div class="analysis-stream-card">
+            <div class="analysis-stream-heading">
+                <span class="analysis-stream-mark" aria-hidden="true">♟</span>
+                <h2>Game analysis</h2>
+                <button id="dismissAnalysisStream" class="analysis-stream-dismiss" type="button" aria-label="Dismiss game analysis">×</button>
+            </div>
+            <p id="analysisStreamText" aria-live="polite" aria-atomic="false"></p>
+        </div>
+    </section>
     <div class="game-page">
         <header class="hero-heading">
             <div class="eyebrow"><span class="eyebrow-mark"></span> The most classic game</div>
@@ -128,6 +138,10 @@
                         <label class="analysis-toggle">
                             <input id="seriousAnalysisToggle" type="checkbox" checked />
                             <span id="seriousAnalysisTitle">Serious Game Analysis</span>
+                        </label>
+                        <label class="analysis-toggle">
+                            <input id="analysisOverlayToggle" type="checkbox" />
+                            <span>Show analysis overlay</span>
                         </label>
                         <label class="analysis-toggle">
                             <input id="addSarcasmToggle" type="checkbox" />

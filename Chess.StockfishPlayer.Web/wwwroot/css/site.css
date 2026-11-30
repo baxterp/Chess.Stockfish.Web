@@ -405,6 +405,83 @@ select.difficulty-button {
     display: none;
 }
 
+.analysis-stream-overlay:not([hidden]) {
+    position: fixed;
+    z-index: 2500;
+    inset: 0;
+    display: grid;
+    place-items: start center;
+    overflow-y: auto;
+    padding: clamp(16px, 5vh, 52px) 16px 24px;
+    background: rgba(48, 37, 31, 0.1);
+    backdrop-filter: blur(1px);
+    pointer-events: none;
+}
+
+.analysis-stream-card {
+    position: relative;
+    width: min(100%, 760px);
+    max-height: min(72vh, 620px);
+    overflow-y: auto;
+    border: 1px solid rgba(215, 173, 124, 0.36);
+    border-radius: 16px;
+    padding: clamp(16px, 3vw, 26px);
+    color: #fbf7f0;
+    background: rgba(48, 37, 31, 0.56);
+    box-shadow: 0 16px 46px rgba(48, 37, 31, 0.18);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+}
+
+.analysis-stream-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid rgba(240, 217, 181, 0.2);
+    padding-bottom: 10px;
+}
+
+.analysis-stream-mark {
+    color: #e4bd8e;
+    font-size: 1.3rem;
+}
+
+.analysis-stream-heading h2 {
+    flex: 1;
+    margin: 0;
+    color: #fbf7f0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.12rem;
+}
+
+.analysis-stream-dismiss {
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgba(240, 217, 181, 0.3);
+    border-radius: 50%;
+    color: #fbf7f0;
+    background: rgba(48, 37, 31, 0.3);
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.analysis-stream-dismiss:hover,
+.analysis-stream-dismiss:focus-visible {
+    border-color: #e4bd8e;
+    background: rgba(48, 37, 31, 0.72);
+}
+
+#analysisStreamText {
+    margin: 12px 0 0;
+    color: #fbf7f0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1rem, 2.5vw, 1.2rem);
+    line-height: 1.65;
+    white-space: pre-wrap;
+    text-shadow: 0 1px 5px rgba(30, 21, 15, 0.6);
+}
+
 .promotion-backdrop:not([hidden]) {
     position: fixed;
     z-index: 2000;
@@ -891,5 +968,9 @@ select.difficulty-button {
 
     .chess-loading-knight {
         animation: none;
+    }
+
+    .analysis-stream-overlay:not([hidden]) {
+        backdrop-filter: none;
     }
 }

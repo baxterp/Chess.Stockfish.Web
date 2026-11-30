@@ -191,3 +191,28 @@ body.dark-mode .busy-panel {
     border-color: rgba(211, 164, 119, 0.5);
     background: linear-gradient(145deg, rgba(39, 39, 47, 0.78), rgba(21, 22, 26, 0.84));
 }
+
+body.dark-mode .analysis-stream-overlay:not([hidden]) {
+    background: rgba(11, 12, 15, 0.16);
+}
+
+body.dark-mode .analysis-stream-card {
+    border-color: rgba(211, 164, 119, 0.38);
+    color: #e8e2d9;
+    background: rgba(23, 25, 29, 0.62);
+}
+
+body.dark-mode .analysis-stream-heading h2,
+body.dark-mode #analysisStreamText,
+body.dark-mode .analysis-stream-dismiss {
+    color: #e8e2d9;
+}
+
+body.dark-mode .analysis-stream-heading {
+    border-color: rgba(224, 214, 201, 0.18);
+}
+
+body.dark-mode .analysis-stream-dismiss {
+    border-color: rgba(211, 164, 119, 0.36);
+    background: rgba(23, 25, 29, 0.38);
+}

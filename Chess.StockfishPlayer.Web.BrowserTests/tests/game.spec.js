@@ -29,6 +29,7 @@ test.beforeEach(async ({ page }) => {
 	});
 	await page.route('**/GenerateCommentary', async route => {
 		const request = route.request().postDataJSON();
+		await new Promise(resolve => setTimeout(resolve, 300));
 		await route.fulfill({
 			contentType: 'application/json',
 			body: JSON.stringify({ commentary: 'Generated quip about ' + request.move + '. The player has provided excellent material.' })
@@ -265,6 +266,8 @@ test('requests full-strength Stockfish for the hardest preset', async ({ page })
 
 test('shows optional serious game commentary and updates it with moves', async ({ page }) => {
 	const commentary = page.locator('#seriousAnalysisText');
+	const streamOverlay = page.locator('#analysisStreamOverlay');
+	const overlayToggle = page.getByRole('checkbox', { name: 'Show analysis overlay' });
 	const sarcasmToggle = page.getByRole('checkbox', { name: 'Add sarcasm' });
 	let commentaryRequests = 0;
 	const sarcasmModes = [];
@@ -275,6 +278,8 @@ test('shows optional serious game commentary and updates it with moves', async (
 		}
 	});
 	const seriousToggle = page.getByRole('checkbox', { name: 'Serious Game Analysis' });
+	await expect(overlayToggle).not.toBeChecked();
+	await expect(streamOverlay).toBeHidden();
 	await seriousToggle.uncheck();
 	await expect(commentary).toBeHidden();
 	await expect(sarcasmToggle).not.toBeChecked();
@@ -293,17 +298,25 @@ test('shows optional serious game commentary and updates it with moves', async (
 	await expect(page.locator('#moveHistory')).toContainText('Nc6');
 	await expect(commentary).toHaveValue(/Generated quip about Nc6/);
 	expect(commentaryRequests).toBeGreaterThan(requestsWhileDisabled);
+	await expect(streamOverlay).toBeHidden();
+	await overlayToggle.check();
+	await expect(streamOverlay).toBeVisible();
+	await expect(streamOverlay.locator('#analysisStreamText')).toContainText('Generated quip');
+	await expect(streamOverlay).toBeHidden({ timeout: 10000 });
 	const requestsAfterTwoMovesEach = commentaryRequests;
 	await sarcasmToggle.check();
 	await expect.poll(() => sarcasmModes.includes(true)).toBe(true);
 	await expect(commentary).toHaveValue(/Generated quip about Nc6/);
 	expect(commentaryRequests).toBeGreaterThan(requestsAfterTwoMovesEach);
+	await expect(streamOverlay).toBeVisible();
+	await expect(streamOverlay).toBeHidden({ timeout: 10000 });
 	await page.locator('#myBoard .square-e2').click();
 	await page.locator('#myBoard .square-d2').click();
 	await page.locator('#myBoard .square-d4').click();
 	await expect(commentary).toHaveValue('');
 	await expect(page.locator('#moveHistory')).toContainText('d4');
 	await expect(commentary).toHaveValue(/Generated quip about exd4/);
+	await expect(streamOverlay).toBeVisible();
 	expect(await commentary.inputValue()).not.toMatch(/GothamChess|GMHikaru|Anna Cramling|Magnus|Dina Belenkaya|Botez sisters/);
 	await seriousToggle.uncheck();
 	await expect(commentary).toBeHidden();
