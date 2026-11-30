@@ -37,10 +37,18 @@ test.beforeEach(async ({ page }) => {
 	});
 	await page.goto('/');
 	await expect(page.locator('#busyOverlay')).toBeHidden();
-	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength') && !test.info().title.includes('plays as Black')) {
+	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength') && !test.info().title.includes('plays as Black') && !test.info().title.includes('before the game is started')) {
 		await page.getByRole('button', { name: /Start game/ }).click();
 		await expect(page.getByText(/Game started\. You are White\.|Game started\. Stockfish is playing White\./)).toBeVisible();
 	}
+});
+
+test('shows a transparent board overlay before the game is started', async ({ page }) => {
+	await expect(page.locator('#notStartedOverlay')).toHaveText('Not started');
+	await expect(page.locator('#notStartedOverlay')).toBeVisible();
+	await page.getByRole('button', { name: /Start game/ }).click();
+	await expect(page.getByText(/Game started\. You are White\.|Game started\. Stockfish is playing White\./)).toBeVisible();
+	await expect(page.locator('#notStartedOverlay')).toBeHidden();
 });
 
 test('plays as Black and lets Stockfish make the opening move', async ({ page }) => {
@@ -300,9 +308,15 @@ test('shows optional serious game commentary and updates it with moves', async (
 	expect(commentaryRequests).toBeGreaterThan(requestsWhileDisabled);
 	await expect(streamOverlay).toBeHidden();
 	await overlayToggle.check();
+	await expect(commentary).toBeHidden();
 	await expect(streamOverlay).toBeVisible();
 	await expect(streamOverlay.locator('#analysisStreamText')).toContainText('Generated quip');
-	await expect(streamOverlay).toBeHidden({ timeout: 10000 });
+	await page.waitForTimeout(2000);
+	await expect(streamOverlay).toBeVisible();
+	await expect(streamOverlay).toBeHidden({ timeout: 4000 });
+	await overlayToggle.uncheck();
+	await expect(commentary).toBeVisible();
+	await overlayToggle.check();
 	const requestsAfterTwoMovesEach = commentaryRequests;
 	await sarcasmToggle.check();
 	await expect.poll(() => sarcasmModes.includes(true)).toBe(true);

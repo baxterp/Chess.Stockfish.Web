@@ -93,6 +93,7 @@ function ShowOverlay(message) {
 }
 
 function DisableControls() {
+  $('#notStartedOverlay').prop('hidden', true);
   $('#dropdownMenuButton').addClass('disabled').prop('disabled', true);
   $('#playerColorSelect').prop('disabled', true);
   $('#btnStart').addClass('disabled');
@@ -629,7 +630,7 @@ function StreamAnalysisText(text) {
     analysisStreamDismissTimer = setTimeout(function () {
       overlay.hidden = true;
       analysisStreamDismissTimer = null;
-    }, 1800);
+    }, 3000);
   }
 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -837,7 +838,7 @@ $(function () {
     ChoosePromotion($(this).data('promotion'));
   });
   $('#seriousAnalysisToggle').on('change', function () {
-    $('#seriousAnalysisText').prop('hidden', !this.checked);
+    $('#seriousAnalysisText').prop('hidden', !this.checked || $('#analysisOverlayToggle').prop('checked'));
     if (!this.checked) {
       commentaryRequestId++;
       lastCommentaryKey = null;
@@ -847,6 +848,7 @@ $(function () {
       UpdateSeriousAnalysis();
   });
   $('#analysisOverlayToggle').on('change', function () {
+    $('#seriousAnalysisText').prop('hidden', !$('#seriousAnalysisToggle').prop('checked') || this.checked);
     if (!this.checked) {
       ClearAnalysisStream();
       return;
@@ -863,7 +865,7 @@ $(function () {
     }
   });
   $('#dismissAnalysisStream').on('click', ClearAnalysisStream);
-  $('#seriousAnalysisText').prop('hidden', !$('#seriousAnalysisToggle').prop('checked'));
+  $('#seriousAnalysisText').prop('hidden', !$('#seriousAnalysisToggle').prop('checked') || $('#analysisOverlayToggle').prop('checked'));
   $('#promotionDialog').on('keydown', function (event) {
     if (event.key === 'Escape') {
       $('#promotionDialog').prop('hidden', true).removeData('pending-move');

@@ -414,7 +414,7 @@ select.difficulty-button {
     overflow-y: auto;
     padding: clamp(16px, 5vh, 52px) 16px 24px;
     background: rgba(48, 37, 31, 0.1);
-    backdrop-filter: blur(1px);
+    backdrop-filter: none;
     pointer-events: none;
 }
 
@@ -748,6 +748,21 @@ select.difficulty-button {
     background: radial-gradient(ellipse at center, rgba(69, 48, 34, 0.28), rgba(20, 16, 14, 0.48));
     backdrop-filter: blur(2px);
     animation: busy-overlay-fade-in 220ms ease-out both;
+}
+
+.not-started-overlay:not([hidden]) {
+    position: absolute;
+    z-index: 9;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    color: #fbf7f0;
+    background: rgba(20, 16, 14, 0.3);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    font-weight: 600;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
 }
 
 .busy-panel {
