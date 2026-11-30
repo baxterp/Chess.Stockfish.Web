@@ -217,7 +217,7 @@ test('defaults to dark mode and remembers the selected mode', async ({ page }) =
 	await expect(page.locator('body')).toHaveClass(/dark-mode/);
 });
 
-test('shows best-move highlight and exports PGN', async ({ page }) => {
+test('shows best-move highlight and starts over by reloading the page', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show best move' }).first().click();
 	await expect(page.locator('#evaluationLabel')).toHaveText('+0.42');
 	await expect(page.locator('#evaluationBar')).toHaveAttribute('aria-valuenow', /[1-9]\d?/);
@@ -226,9 +226,9 @@ test('shows best-move highlight and exports PGN', async ({ page }) => {
 	await page.locator('#myBoard .square-d2').click();
 	await page.locator('#myBoard .square-d4').click();
 	await moveResponse;
-	const downloadPromise = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Export PGN' }).click();
-	expect((await downloadPromise).suggestedFilename()).toBe('stockfish-game.pgn');
+	await expect(page.locator('#moveHistory li')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Start Over' }).click();
+	await expect(page.locator('#moveHistory li')).toHaveCount(0);
 });
 
 test('allows underpromotion', async ({ page }) => {

@@ -136,7 +136,7 @@ function StartGame() {
       ClearBestMoveHighlight();
       board = CreateChessboard('start', true);
       DisableControls();
-      $('#btnRestart, #btnUndo, #btnExportPgn').prop('disabled', false);
+      $('#btnRestart, #btnUndo').prop('disabled', false);
       UpdateGameControls();
       divMessage.html(playerColor === 'w' ? 'Game started. You are White.' : 'Game started. Stockfish is playing White.');
       UpdateSeriousAnalysis();
@@ -364,19 +364,6 @@ function UpdateMoveHistory() {
 function UpdateGameControls() {
   var minimumUndoMoves = playerColor === 'b' ? 2 : 1;
   $('#btnUndo').prop('disabled', engineThinking || game.history().length < minimumUndoMoves);
-  $('#btnExportPgn').prop('disabled', game.history().length === 0);
-}
-
-function ExportPgn() {
-  if (!gameStarted || game.history().length === 0)
-    return;
-
-  var blob = new Blob([game.pgn() + '\n'], { type: 'application/vnd.chess-pgn' });
-  var link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'stockfish-game.pgn';
-  link.click();
-  URL.revokeObjectURL(link.href);
 }
 
 function ChoosePromotion(piece) {
