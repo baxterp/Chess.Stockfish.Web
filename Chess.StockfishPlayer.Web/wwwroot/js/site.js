@@ -82,19 +82,12 @@ function SetDarkMode(enabled) {
 }
 
 function HideOverlay() {
-  $("body").LoadingOverlay("hide");
+  $('#busyOverlay').prop('hidden', true).removeClass('is-visible');
 }
 
 function ShowOverlay(message) {
-  $("body").LoadingOverlay("show", {
-    text: message,
-    background: "rgba(48, 37, 31, 0.82)",
-    imageColor: "#f0d9b5",
-    textColor: "#fbf7f0",
-    textClass: "loading-overlay-label",
-    maxSize: 64,
-    minSize: 40,
-  });
+  $('#busyOverlayMessage').text(message);
+  $('#busyOverlay').prop('hidden', false).addClass('is-visible');
 }
 
 function DisableControls() {

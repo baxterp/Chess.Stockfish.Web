@@ -12,6 +12,7 @@ test.beforeEach(async ({ page }) => {
 		const bestMove = fenFields[1] === 'b'
 			? fenFields[5] === '1' ? 'e7-e5' : fenFields[5] === '2' ? 'b8-c6' : 'e5-d4'
 			: isInitialPosition ? 'e2-e4' : 'c2-c4';
+		await new Promise(resolve => setTimeout(resolve, 150));
 		await route.fulfill({
 			contentType: 'application/json',
 			body: JSON.stringify({ bestMove, evaluationType: 'cp', evaluationValue })
@@ -34,6 +35,7 @@ test.beforeEach(async ({ page }) => {
 		});
 	});
 	await page.goto('/');
+	await expect(page.locator('#busyOverlay')).toBeHidden();
 	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength') && !test.info().title.includes('plays as Black')) {
 		await page.getByRole('button', { name: /Start game/ }).click();
 		await expect(page.getByText(/Game started\. You are White\.|Game started\. Stockfish is playing White\./)).toBeVisible();
@@ -99,8 +101,13 @@ test('explains a stalemate draw', async ({ page }) => {
 test('supports click-to-move, history, undo and restart', async ({ page }) => {
 	await expect(page.locator('#evaluationLabel')).toHaveText(/^[+-]?\d+\.\d{2}$/);
 	await expect(page.locator('#evaluationBar')).toHaveAttribute('role', 'meter');
+	const engineMoveResponse = page.waitForResponse('**/MakeMoveWithFEN');
 	await page.locator('#myBoard .square-e2').click();
 	await page.locator('#myBoard .square-e4').click();
+	await expect(page.locator('#busyOverlay')).toBeVisible();
+	await expect(page.locator('#busyOverlayMessage')).toHaveText('Stockfish thinking...');
+	await engineMoveResponse;
+	await expect(page.locator('#busyOverlay')).toBeHidden();
 	await expect(page.locator('#moveHistory')).toContainText('e4');
 	await expect(page.locator('#myBoard .square-e5')).toBeVisible();
 	await expect(page.locator('#moveHistory')).toContainText('e5');
@@ -110,6 +117,34 @@ test('supports click-to-move, history, undo and restart', async ({ page }) => {
 	await expect(page.locator('#moveHistory')).toBeEmpty();
 	await page.getByRole('button', { name: 'Restart' }).click();
 	await expect(page.locator('#myBoard .square-e2')).toBeVisible();
+});
+
+test('keeps the busy overlay positioned over the board on desktop and mobile', async ({ page }) => {
+	await page.route('**/MakeMoveWithFEN', async route => {
+		await new Promise(resolve => setTimeout(resolve, 600));
+		await route.fulfill({
+			contentType: 'application/json',
+			body: JSON.stringify({ bestMove: 'e7-e5', evaluationType: 'cp', evaluationValue: -35 })
+		});
+	});
+
+	const assertOverlayCoversBoardFrame = async () => {
+		const overlay = await page.locator('#busyOverlay').boundingBox();
+		const frame = await page.locator('.board-frame').boundingBox();
+		expect(Math.abs(overlay.x - frame.x)).toBeLessThanOrEqual(2);
+		expect(Math.abs(overlay.y - frame.y)).toBeLessThanOrEqual(2);
+		expect(Math.abs(overlay.width - frame.width)).toBeLessThanOrEqual(2);
+		expect(Math.abs(overlay.height - frame.height)).toBeLessThanOrEqual(2);
+	};
+
+	await page.locator('#myBoard .square-e2').click();
+	await page.locator('#myBoard .square-e4').click();
+	await expect(page.locator('#busyOverlay')).toBeVisible();
+	await assertOverlayCoversBoardFrame();
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await assertOverlayCoversBoardFrame();
+	await expect(page.locator('#busyOverlay')).toBeVisible();
 });
 
 test('defaults to original chess pieces and can switch themes without resetting the game', async ({ page }) => {

@@ -182,3 +182,12 @@ body.dark-mode .site-footer {
 body.dark-mode .site-footer a {
     color: #d3a477;
 }
+
+body.dark-mode .busy-overlay:not([hidden]) {
+    background: radial-gradient(ellipse at center, rgba(42, 44, 53, 0.3), rgba(11, 12, 15, 0.52));
+}
+
+body.dark-mode .busy-panel {
+    border-color: rgba(211, 164, 119, 0.5);
+    background: linear-gradient(145deg, rgba(39, 39, 47, 0.78), rgba(21, 22, 26, 0.84));
+}

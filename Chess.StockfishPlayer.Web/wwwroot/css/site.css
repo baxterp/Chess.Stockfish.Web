@@ -583,6 +583,7 @@ select.difficulty-button {
 }
 
 .board-frame {
+    position: relative;
     width: 100%;
     border: 1px solid rgba(255, 255, 255, 0.28);
     border-radius: 13px;
@@ -660,13 +661,103 @@ select.difficulty-button {
     box-shadow: inset 0 0 0 5px rgba(37, 99, 235, 0.98);
 }
 
-.loading-overlay-label {
-    margin-top: 16px;
+.busy-overlay:not([hidden]) {
+    position: absolute;
+    z-index: 10;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: clamp(8px, 3vw, 24px);
+    background: radial-gradient(ellipse at center, rgba(69, 48, 34, 0.28), rgba(20, 16, 14, 0.48));
+    backdrop-filter: blur(2px);
+    animation: busy-overlay-fade-in 220ms ease-out both;
+}
+
+.busy-panel {
+    display: flex;
+    width: min(100%, 360px);
+    max-height: 100%;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+    border: 1px solid rgba(215, 173, 124, 0.5);
+    border-radius: 22px;
+    padding: clamp(26px, 6vw, 42px);
+    color: #fbf7f0;
+    background: linear-gradient(145deg, rgba(58, 42, 31, 0.76), rgba(30, 24, 21, 0.82));
+    box-shadow: 0 18px 56px rgba(0, 0, 0, 0.34), 0 0 30px rgba(215, 173, 124, 0.12);
+    text-align: center;
+    animation: busy-panel-rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.chess-loading-animation {
+    position: relative;
+    display: grid;
+    width: min(22vw, 176px);
+    min-width: 90px;
+    aspect-ratio: 1;
+    grid-template-columns: repeat(3, 1fr);
+    overflow: hidden;
+    border: 2px solid rgba(240, 217, 181, 0.55);
+    border-radius: 12px;
+    box-shadow: 0 0 28px rgba(215, 173, 124, 0.2);
+    transform: rotate(-6deg);
+}
+
+.chess-loading-square {
+    background: #d7ad7c;
+}
+
+.chess-loading-square:nth-child(2),
+.chess-loading-square:nth-child(4),
+.chess-loading-square:nth-child(6),
+.chess-loading-square:nth-child(8) {
+    background: #493426;
+}
+
+.chess-loading-knight {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    color: #fff4e3;
+    font-size: clamp(3.2rem, 12vw, 4.7rem);
+    line-height: 1;
+    text-shadow: 0 5px 16px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 244, 227, 0.36);
+    transform: translate(-50%, -50%);
+    animation: knight-leap 1.8s ease-in-out infinite;
+}
+
+.busy-overlay-message {
+    min-height: 1.6em;
+    margin: 28px 0 4px;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 1.15rem;
+    font-size: clamp(1.15rem, 4vw, 1.45rem);
     font-weight: 600;
-    letter-spacing: 0.035em;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+    letter-spacing: 0.015em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+.busy-overlay-caption {
+    color: #d7ad7c;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+@keyframes knight-leap {
+    0%, 100% { transform: translate(-50%, -50%) rotate(-12deg) scale(0.96); }
+    50% { transform: translate(-50%, -62%) rotate(9deg) scale(1.05); }
+}
+
+@keyframes busy-overlay-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes busy-panel-rise {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .board-caption {
@@ -796,5 +887,9 @@ select.difficulty-button {
     *::after {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
+    }
+
+    .chess-loading-knight {
+        animation: none;
     }
 }
