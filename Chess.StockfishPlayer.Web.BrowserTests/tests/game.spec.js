@@ -285,6 +285,14 @@ test('shows best-move highlight and starts over by reloading the page', async ({
 	await expect(page.locator('#moveHistory li')).toHaveCount(0);
 });
 
+test('makes the selected engine best move and continues the game', async ({ page }) => {
+	const bestMoveRequest = page.waitForRequest(request => request.url().endsWith('/ShowBestMove'));
+	await page.getByRole('button', { name: 'Make best move' }).first().click();
+	expect((await bestMoveRequest).postDataJSON().engine).toBe('stockfish');
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	await expect(page.locator('#moveHistory')).toContainText('e5');
+});
+
 test('allows underpromotion', async ({ page }) => {
 	await page.evaluate(() => {
 		game.load('7k/P7/8/8/8/8/8/7K w - - 0 1');

@@ -12,8 +12,8 @@
     <div class="game-page">
         <header class="hero-heading">
             <div class="eyebrow"><span class="eyebrow-mark"></span> The most classic game</div>
-            <h1>Multi-Engine <span>Chess</span></h1>
-            <p class="hero-copy">Choose your engine and take on Stockfish or Leela Chess Zero.</p>
+            <h1><span>Chess</span> for all</h1>
+            <p class="hero-copy">This website was built as a practical exercise to explore web development. Choose your chess engine and take on Stockfish or Leela Zero.</p>
             <div class="hero-actions">
                 <button id="themeModeToggle" class="theme-mode-toggle" type="button" aria-pressed="false">
                     <i class="fa-solid fa-moon" aria-hidden="true"></i>
@@ -83,6 +83,9 @@
                 <button id="btnShowBestMove" type="button" onclick="ShowBestMove()" class="btn hint-button show-best-move-button" disabled>
                     Show best move
                 </button>
+                <button id="btnMakeBestMove" type="button" onclick="MakeBestMove()" class="btn hint-button show-best-move-button" disabled>
+                    Make best move
+                </button>
 
                 <div class="game-actions">
                     <button id="btnRestart" type="button" class="btn" onclick="RestartGame()" disabled>Restart Game</button>
@@ -141,6 +144,9 @@
                 <div class="board-caption"><span></span> Tap a piece, then a square, or drag to move</div>
                 <button id="btnShowBestMoveMobile" type="button" onclick="ShowBestMove()" class="btn hint-button show-best-move-button" disabled>
                     Show best move
+                </button>
+                <button id="btnMakeBestMoveMobile" type="button" onclick="MakeBestMove()" class="btn hint-button show-best-move-button" disabled>
+                    Make best move
                 </button>
                 <section class="serious-analysis" aria-labelledby="seriousAnalysisTitle">
                     <div class="analysis-toggles">

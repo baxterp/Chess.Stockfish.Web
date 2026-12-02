@@ -592,6 +592,71 @@ function ShowBestMove() {
     });
 }
 
+function MakeBestMove() {
+  if (!gameStarted || engineThinking || game.turn() !== playerColor || game.game_over())
+    return;
+
+  ClearTouchSelection();
+  ClearBestMoveHighlight();
+  engineThinking = true;
+  $('.show-best-move-button').prop('disabled', true);
+  ShowOverlay(SelectedEngineName() + ' is finding the best move...');
+
+  fetch('/ShowBestMove', {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(EngineRequestData())
+  })
+    .then(function (res) {
+      if (!res.ok)
+        throw new Error('Best-move request failed.');
+      return res.json();
+    })
+    .then(function (data) {
+      if (!data || typeof data.bestMove !== 'string' || data.bestMove.length < 5)
+        throw new Error(SelectedEngineName() + ' did not return a best move.');
+
+      var moveFrom = data.bestMove.substring(0, 2);
+      var moveTo = data.bestMove.substring(3, 5);
+      var legalMove = game.moves({ square: moveFrom, verbose: true })
+        .find(function (move) { return move.to === moveTo; });
+      if (!legalMove)
+        throw new Error(SelectedEngineName() + ' returned an illegal move.');
+
+      var move = game.move({
+        from: moveFrom,
+        to: moveTo,
+        promotion: data.bestMove.length > 5 ? data.bestMove.substring(5, 6).toLowerCase() : 'q'
+      });
+      if (!move)
+        throw new Error(SelectedEngineName() + ' returned an invalid move.');
+
+      board.position(game.fen());
+      UpdateEvaluation(data);
+      UpdateMoveHistory();
+      UpdateGameControls();
+      UpdateGameStatus();
+      UpdateSeriousAnalysis();
+      if (!game.game_over())
+        return RequestStockfishMove(false);
+    })
+    .catch(function (error) {
+      console.error(error);
+      divMessage.html('Could not make the best move. Please try again.');
+    })
+    .finally(function () {
+      if (!engineThinking)
+        return;
+      engineThinking = false;
+      $('.show-best-move-button').prop('disabled', game.game_over());
+      UpdateGameControls();
+      HideOverlay();
+    });
+}
+
 function RefreshEvaluation() {
   return fetch('/EvaluatePosition', {
     method: 'POST',
