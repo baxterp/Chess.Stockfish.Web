@@ -12,7 +12,9 @@ test.beforeEach(async ({ page }) => {
 		const moveCount = fenFields[5];
 		const evaluationValue = moveCount === '1' ? -35 : 35;
 		const isInitialPosition = fenFields[0] === 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
-		const bestMove = fenFields[1] === 'b'
+		const bestMove = fenFields[0] === '7k/P7/8/8/8/8/8/7K' || fenFields[0] === 'Q6k/8/8/8/8/8/8/7K'
+			? 'h8-g7'
+			: fenFields[1] === 'b'
 			? fenFields[5] === '1' ? 'e7-e5' : fenFields[5] === '2' ? 'b8-c6' : 'e5-d4'
 			: isInitialPosition ? 'e2-e4' : 'c2-c4';
 		await new Promise(resolve => setTimeout(resolve, 150));
@@ -285,9 +287,9 @@ test('shows best-move highlight and starts over by reloading the page', async ({
 	await expect(page.locator('#moveHistory li')).toHaveCount(0);
 });
 
-test('makes the selected engine best move and continues the game', async ({ page }) => {
+test('makes the selected engine best move from the button below the board', async ({ page }) => {
 	const bestMoveRequest = page.waitForRequest(request => request.url().endsWith('/ShowBestMove'));
-	await page.getByRole('button', { name: 'Make best move' }).first().click();
+	await page.getByRole('button', { name: 'Make best move' }).click();
 	expect((await bestMoveRequest).postDataJSON().engine).toBe('stockfish');
 	await expect(page.locator('#moveHistory')).toContainText('e4');
 	await expect(page.locator('#moveHistory')).toContainText('e5');
@@ -298,10 +300,25 @@ test('allows underpromotion', async ({ page }) => {
 		game.load('7k/P7/8/8/8/8/8/7K w - - 0 1');
 		board.position(game.fen());
 	});
-	await page.locator('#myBoard .square-a7').click();
-	await page.locator('#myBoard .square-a8').click();
+	await page.locator('#myBoard .square-a7').dragTo(page.locator('#myBoard .square-a8'));
 	await page.getByRole('button', { name: 'Promote to knight' }).click();
 	await expect.poll(() => page.evaluate(() => game.get('a8')?.type)).toBe('n');
+});
+
+test('promotes a pawn to a queen when queen is selected', async ({ page }) => {
+	await page.evaluate(() => {
+		game.load('7k/P7/8/8/8/8/8/7K w - - 0 1');
+		board.position(game.fen());
+	});
+	await page.locator('#myBoard .square-a7').dragTo(page.locator('#myBoard .square-a8'));
+	await expect(page.getByRole('dialog')).toBeVisible();
+	const engineMoveResponse = page.waitForResponse('**/MakeMoveWithFEN');
+	await page.getByRole('button', { name: 'Promote to queen' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect.poll(() => page.evaluate(() => game.get('a8')?.type)).toBe('q');
+	await engineMoveResponse;
+	await expect(page.locator('#moveHistory')).toContainText('a8=Q');
+	await expect(page.locator('#myBoard .square-a8 img')).toHaveAttribute('src', /wQ\.png/);
 });
 
 test('uses selected Elo per request', async ({ page }) => {

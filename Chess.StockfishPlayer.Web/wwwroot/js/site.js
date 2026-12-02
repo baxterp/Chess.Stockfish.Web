@@ -281,6 +281,7 @@ function CompletePlayerMove(source, target, promotion) {
   if (move === null)
     return false;
 
+  board.position(game.fen(), false);
   ClearTouchSelection();
   ClearBestMoveHighlight();
   UpdateMoveHistory();
@@ -435,8 +436,7 @@ function ChoosePromotion(piece) {
 
   $('#promotionDialog').prop('hidden', true).removeData('pending-move');
   promotionPending = false;
-  if (CompletePlayerMove(pendingMove.from, pendingMove.to, piece))
-    board.position(game.fen());
+  CompletePlayerMove(pendingMove.from, pendingMove.to, piece);
 }
 
 function HandleTouchStart(event) {
@@ -600,7 +600,7 @@ function MakeBestMove() {
   ClearBestMoveHighlight();
   engineThinking = true;
   $('.show-best-move-button').prop('disabled', true);
-  ShowOverlay(SelectedEngineName() + ' is finding the best move...');
+  ShowOverlay(SelectedEngineName() + ' is making the best move...');
 
   fetch('/ShowBestMove', {
     method: 'POST',
@@ -621,20 +621,17 @@ function MakeBestMove() {
 
       var moveFrom = data.bestMove.substring(0, 2);
       var moveTo = data.bestMove.substring(3, 5);
-      var legalMove = game.moves({ square: moveFrom, verbose: true })
-        .find(function (move) { return move.to === moveTo; });
-      if (!legalMove)
+      var promotion = data.bestMove.length > 5 ? data.bestMove.substring(5, 6).toLowerCase() : 'q';
+      var isLegalMove = game.moves({ square: moveFrom, verbose: true })
+        .some(function (move) { return move.to === moveTo && (!move.promotion || move.promotion === promotion); });
+      if (!isLegalMove)
         throw new Error(SelectedEngineName() + ' returned an illegal move.');
 
-      var move = game.move({
-        from: moveFrom,
-        to: moveTo,
-        promotion: data.bestMove.length > 5 ? data.bestMove.substring(5, 6).toLowerCase() : 'q'
-      });
+      var move = game.move({ from: moveFrom, to: moveTo, promotion: promotion });
       if (!move)
         throw new Error(SelectedEngineName() + ' returned an invalid move.');
 
-      board.position(game.fen());
+      board.position(game.fen(), false);
       UpdateEvaluation(data);
       UpdateMoveHistory();
       UpdateGameControls();
@@ -648,8 +645,6 @@ function MakeBestMove() {
       divMessage.html('Could not make the best move. Please try again.');
     })
     .finally(function () {
-      if (!engineThinking)
-        return;
       engineThinking = false;
       $('.show-best-move-button').prop('disabled', game.game_over());
       UpdateGameControls();
