@@ -11,9 +11,14 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
+    <None Update="LeelaChessEngine\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="LeelaChessEngine\" />
     <Folder Include="wwwroot\lib\ChessSky\pieces\" />
     <Folder Include="wwwroot\lib\ChessWood\pieces\" />
   </ItemGroup>

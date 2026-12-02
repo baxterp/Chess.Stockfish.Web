@@ -3,8 +3,11 @@ const { test, expect } = require('@playwright/test');
 test.beforeEach(async ({ page }) => {
 	await page.route('**/MakeMoveWithFEN', async route => {
 		const request = route.request().postDataJSON();
-		expect(request.elo).toBeGreaterThanOrEqual(1320);
-		expect(request.elo).toBeLessThanOrEqual(3190);
+		expect(['stockfish', 'leela']).toContain(request.engine);
+		if (request.engine === 'stockfish') {
+			expect(request.elo).toBeGreaterThanOrEqual(1320);
+			expect(request.elo).toBeLessThanOrEqual(3190);
+		}
 		const fenFields = request.fenString.split(' ');
 		const moveCount = fenFields[5];
 		const evaluationValue = moveCount === '1' ? -35 : 35;
@@ -20,8 +23,11 @@ test.beforeEach(async ({ page }) => {
 	});
 	await page.route('**/ShowBestMove', async route => {
 		const request = route.request().postDataJSON();
-		expect(request.elo).toBeGreaterThanOrEqual(1320);
-		expect(request.elo).toBeLessThanOrEqual(3190);
+		expect(['stockfish', 'leela']).toContain(request.engine);
+		if (request.engine === 'stockfish') {
+			expect(request.elo).toBeGreaterThanOrEqual(1320);
+			expect(request.elo).toBeLessThanOrEqual(3190);
+		}
 		await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ bestMove: 'e2-e4', evaluationType: 'cp', evaluationValue: 42 }) });
 	});
 	await page.route('**/EvaluatePosition', async route => {
@@ -37,14 +43,53 @@ test.beforeEach(async ({ page }) => {
 	});
 	await page.goto('/');
 	await expect(page.locator('#busyOverlay')).toBeHidden();
-	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength') && !test.info().title.includes('plays as Black') && !test.info().title.includes('before the game is started')) {
+	if (!test.info().title.includes('selected Elo') && !test.info().title.includes('full-strength') && !test.info().title.includes('plays as Black') && !test.info().title.includes('before the game is started') && !test.info().title.includes('Leela')) {
 		await page.getByRole('button', { name: /Start game/ }).click();
-		await expect(page.getByText(/Game started\. You are White\.|Game started\. Stockfish is playing White\./)).toBeVisible();
+		await expect(page.getByText(/Game started\. You are White\.|Game started\. (Stockfish|Leela Chess Zero) is playing White\./)).toBeVisible();
 	}
 });
 
+test('selects Leela Chess Zero for move and best-move requests', async ({ page }) => {
+	await page.locator('#engineSelect').selectOption('leela');
+	await page.locator('#playerColorSelect').selectOption('b');
+	await expect(page.locator('#dropdownMenuButton')).toBeEnabled();
+	await expect(page.locator('#difficultyNote')).toContainText('not an Elo rating');
+	await page.locator('#dropdownMenuButton').click();
+	await page.getByRole('link', { name: 'Hardest - 4 seconds per move' }).click();
+	const startRequest = page.waitForRequest(request => request.url().endsWith('/StartGame'));
+	const engineMoveRequest = page.waitForRequest(request => request.url().endsWith('/MakeMoveWithFEN'));
+	const evaluationRequest = page.waitForRequest(request => request.url().endsWith('/EvaluatePosition'));
+	await page.getByRole('button', { name: /Start game/ }).click();
+	await expect(page.getByText('Game started. Leela Chess Zero is playing White.')).toBeVisible();
+	const receivedStart = (await startRequest).postDataJSON();
+	expect(receivedStart.engine).toBe('leela');
+	expect(receivedStart.leelaMoveTimeMs).toBe(4000);
+	const moveRequest = (await engineMoveRequest).postDataJSON();
+	const evalRequest = (await evaluationRequest).postDataJSON();
+	expect(moveRequest.engine).toBe('leela');
+	expect(moveRequest.leelaMoveTimeMs).toBe(4000);
+	expect(evalRequest.engine).toBe('leela');
+	expect(evalRequest.leelaMoveTimeMs).toBe(4000);
+	await expect(page.locator('#moveHistory')).toContainText('e4');
+	const bestMoveRequest = page.waitForRequest(request => request.url().endsWith('/ShowBestMove'));
+	await page.getByRole('button', { name: 'Show best move' }).first().click();
+	const bestRequest = (await bestMoveRequest).postDataJSON();
+	expect(bestRequest.engine).toBe('leela');
+	expect(bestRequest.leelaMoveTimeMs).toBe(4000);
+});
+
+test('shows Stockfish Elo choices again after switching back from Leela', async ({ page }) => {
+	await page.locator('#engineSelect').selectOption('leela');
+	await expect(page.locator('#difficultyNote')).toContainText('not an Elo rating');
+	await expect(page.locator('#dropdownMenu')).toContainText('Hardest - 4 seconds per move');
+	await page.locator('#engineSelect').selectOption('stockfish');
+	await expect(page.locator('#difficultyNote')).toContainText('1320–3190');
+	await expect(page.locator('#dropdownMenu')).toContainText('Medium - 2200 Elo');
+	await expect(page.locator('#dropdownMenu')).not.toContainText('seconds per move');
+});
+
 test('shows a transparent board overlay before the game is started', async ({ page }) => {
-	await expect(page.locator('#notStartedOverlay')).toHaveText('Not started');
+	await expect(page.locator('#notStartedOverlay')).toHaveText('Game not started');
 	await expect(page.locator('#notStartedOverlay')).toBeVisible();
 	await page.getByRole('button', { name: /Start game/ }).click();
 	await expect(page.getByText(/Game started\. You are White\.|Game started\. Stockfish is playing White\./)).toBeVisible();
@@ -138,6 +183,7 @@ test('keeps the busy overlay positioned over the board on desktop and mobile', a
 	});
 
 	const assertOverlayCoversBoardFrame = async () => {
+		await expect(page.locator('#busyOverlay')).toBeVisible();
 		const overlay = await page.locator('#busyOverlay').boundingBox();
 		const frame = await page.locator('.board-frame').boundingBox();
 		expect(Math.abs(overlay.x - frame.x)).toBeLessThanOrEqual(2);

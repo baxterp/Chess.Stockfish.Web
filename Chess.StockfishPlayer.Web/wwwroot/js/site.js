@@ -18,6 +18,56 @@ var commentaryRequestId = 0;
 var analysisStreamTimer = null;
 var analysisStreamDismissTimer = null;
 var playerColor = 'w';
+var selectedEngine = 'stockfish';
+var leelaMoveTimeMs = 1000;
+var leelaDifficultyOptions = [
+  { value: '250', label: 'Easiest - 0.25 seconds per move' },
+  { value: '500', label: 'Easy - 0.5 seconds per move' },
+  { value: '1000', label: 'Medium - 1 second per move' },
+  { value: '2000', label: 'Hard - 2 seconds per move' },
+  { value: '4000', label: 'Hardest - 4 seconds per move' }
+];
+
+function SelectedEngineName() {
+  return selectedEngine === 'leela' ? 'Leela Chess Zero' : 'Stockfish';
+}
+
+function EngineRequestData() {
+  return { engine: selectedEngine, fenString: game.fen(), elo: difficulty, fullStrength: fullStrength, leelaMoveTimeMs: leelaMoveTimeMs };
+}
+
+function UpdateDifficultyOptions() {
+  var dropdown = $('#dropdownMenu').empty();
+  if (selectedEngine === 'leela') {
+    leelaDifficultyOptions.forEach(function (option) {
+      $('<a>', { class: 'dropdown-item', href: "javascript:ItemSelected('" + option.value + "')", text: option.label }).appendTo(dropdown);
+    });
+    var selectedOption = leelaDifficultyOptions.find(function (option) { return Number(option.value) === leelaMoveTimeMs; }) || leelaDifficultyOptions[2];
+    leelaMoveTimeMs = Number(selectedOption.value);
+    $('#dropdownMenuButton').text(selectedOption.label).prop('disabled', false);
+    $('#difficultyNote').text('Leela difficulty controls search time per move, not an Elo rating.');
+    if (divMessage)
+      divMessage.html(selectedOption.label);
+    return;
+  }
+
+  dropdown.append(
+    $('<a>', { class: 'dropdown-item', href: "javascript:ItemSelected('1320')", text: 'Easiest - 1320 Elo' }),
+    $('<a>', { class: 'dropdown-item', href: "javascript:ItemSelected('1600')", text: 'Easy - 1600 Elo' }),
+    $('<a>', { class: 'dropdown-item', href: "javascript:ItemSelected('2200')", text: 'Medium - 2200 Elo' }),
+    $('<a>', { class: 'dropdown-item', href: "javascript:ItemSelected('full')", text: 'Full strength - ~3650' })
+  );
+  var stockfishLabel = fullStrength ? 'Full strength - ~3650 Elo' : {
+    1320: 'Easiest - 1320 Elo',
+    1600: 'Easy - 1600 Elo',
+    2200: 'Medium - 2200 Elo',
+    3190: 'Hardest - 3190 Elo'
+  }[difficulty];
+  $('#dropdownMenuButton').text(stockfishLabel).prop('disabled', false);
+  $('#difficultyNote').text('Elo presets use Stockfish’s UCI limit (1320–3190). Full strength disables that limit; ~3650 Elo is an estimate.');
+  if (divMessage)
+    divMessage.html('Difficulty: ' + stockfishLabel);
+}
 
 function CreateChessboard(position, draggable) {
   var selectedTheme = $('#pieceThemeSelect').val();
@@ -95,6 +145,7 @@ function ShowOverlay(message) {
 function DisableControls() {
   $('#notStartedOverlay').prop('hidden', true);
   $('#dropdownMenuButton').addClass('disabled').prop('disabled', true);
+  $('#engineSelect').prop('disabled', true);
   $('#playerColorSelect').prop('disabled', true);
   $('#btnStart').addClass('disabled');
   $('#btnStart').prop("disabled", true);
@@ -123,7 +174,7 @@ function StartGame() {
         'Accept': 'application/json',
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(fullStrength ? 'full' : difficulty.toString())
+      body: JSON.stringify({ engine: selectedEngine, elo: difficulty, fullStrength: fullStrength, leelaMoveTimeMs: leelaMoveTimeMs })
     })
     .then(function (res) {
       if (!res.ok)
@@ -139,7 +190,7 @@ function StartGame() {
       DisableControls();
       $('#btnRestart, #btnUndo').prop('disabled', false);
       UpdateGameControls();
-      divMessage.html(playerColor === 'w' ? 'Game started. You are White.' : 'Game started. Stockfish is playing White.');
+      divMessage.html(playerColor === 'w' ? 'Game started. You are White.' : 'Game started. ' + SelectedEngineName() + ' is playing White.');
       UpdateSeriousAnalysis();
       if (playerColor === 'b')
         return RequestStockfishMove(false);
@@ -163,6 +214,16 @@ function StartGame() {
 function ItemSelected(difficultyIN) {
   if (gameStarting || gameStarted)
     return;
+
+  if (selectedEngine === 'leela') {
+    leelaMoveTimeMs = Number(difficultyIN);
+    var leelaOption = leelaDifficultyOptions.find(function (option) { return Number(option.value) === leelaMoveTimeMs; });
+    if (!leelaOption)
+      return;
+    $('#dropdownMenuButton').text(leelaOption.label);
+    divMessage.html(leelaOption.label);
+    return;
+  }
 
   fullStrength = difficultyIN === 'full';
   if (!fullStrength)
@@ -240,18 +301,18 @@ function CompletePlayerMove(source, target, promotion) {
 function RequestStockfishMove(undoPlayerMoveOnFailure) {
   engineThinking = true;
   $('.show-best-move-button').prop('disabled', true);
-  ShowOverlay('Stockfish thinking...');
+  ShowOverlay(SelectedEngineName() + ' thinking...');
   return fetch('/MakeMoveWithFEN', {
     method: 'POST',
     headers: {
       'Accept': 'application/json',
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ fenString: game.fen(), elo: difficulty, fullStrength: fullStrength, moveCount: game.history().length })
+    body: JSON.stringify(Object.assign(EngineRequestData(), { moveCount: game.history().length }))
   })
     .then(function (res) {
       if (!res.ok)
-        throw new Error('Stockfish request failed.');
+        throw new Error(SelectedEngineName() + ' request failed.');
       return res.json();
     })
     .then(function (data) {
@@ -267,7 +328,7 @@ function RequestStockfishMove(undoPlayerMoveOnFailure) {
         });
 
         if (computerMove === null)
-          throw new Error('Stockfish returned an illegal move.');
+          throw new Error(SelectedEngineName() + ' returned an illegal move.');
 
         board.position(game.fen());
         HighlightStockfishMove(computerMove.from, computerMove.to);
@@ -279,7 +340,7 @@ function RequestStockfishMove(undoPlayerMoveOnFailure) {
       }
       else {
         if (!game.game_over())
-          throw new Error('Stockfish did not return a move.');
+          throw new Error(SelectedEngineName() + ' did not return a move.');
 
         board.position(game.fen());
         UpdateMoveHistory();
@@ -295,7 +356,7 @@ function RequestStockfishMove(undoPlayerMoveOnFailure) {
       board.position(game.fen());
       UpdateMoveHistory();
       UpdateGameControls();
-      divMessage.html('Could not get a move from Stockfish. Please try again.');
+      divMessage.html('Could not get a move from ' + SelectedEngineName() + '. Please try again.');
       UpdateSeriousAnalysis();
     })
     .finally(function () {
@@ -321,7 +382,7 @@ function RestartGame() {
   UpdateMoveHistory();
   UpdateGameControls();
   $('.show-best-move-button').prop('disabled', false);
-  divMessage.html(playerColor === 'w' ? 'Game restarted. You are White.' : 'Game restarted. Stockfish is playing White.');
+  divMessage.html(playerColor === 'w' ? 'Game restarted. You are White.' : 'Game restarted. ' + SelectedEngineName() + ' is playing White.');
   lastEvaluation = null;
   UpdateSeriousAnalysis();
   if (playerColor === 'b') {
@@ -481,7 +542,7 @@ function ShowBestMove() {
   ClearBestMoveHighlight();
   engineThinking = true;
   $('.show-best-move-button').prop('disabled', true);
-  ShowOverlay('Stockfish is finding the best move...');
+  ShowOverlay(SelectedEngineName() + ' is finding the best move...');
 
   fetch('/ShowBestMove', {
     method: 'POST',
@@ -489,7 +550,7 @@ function ShowBestMove() {
       'Accept': 'application/json',
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ fenString: game.fen(), elo: difficulty, fullStrength: fullStrength })
+    body: JSON.stringify(EngineRequestData())
   })
     .then(function (res) {
       if (!res.ok)
@@ -498,7 +559,7 @@ function ShowBestMove() {
     })
     .then(function (data) {
       if (!data || typeof data.bestMove !== 'string' || data.bestMove.length < 5) {
-        divMessage.html('Stockfish did not return a best move.');
+        divMessage.html(SelectedEngineName() + ' did not return a best move.');
         return;
       }
 
@@ -509,7 +570,7 @@ function ShowBestMove() {
         .some(function (move) { return move.to === moveTo; });
 
       if (!isLegalMove)
-        throw new Error('Stockfish returned an illegal move.');
+        throw new Error(SelectedEngineName() + ' returned an illegal move.');
 
       var sourceSquare = document.querySelector('#myBoard .square-' + moveFrom);
       var destinationSquare = document.querySelector('#myBoard .square-' + moveTo);
@@ -538,7 +599,7 @@ function RefreshEvaluation() {
       'Accept': 'application/json',
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ fenString: game.fen(), elo: difficulty, fullStrength: fullStrength })
+    body: JSON.stringify(EngineRequestData())
   })
     .then(function (res) {
       if (!res.ok) throw new Error('Evaluation request failed.');
@@ -798,11 +859,11 @@ function DismissGameResult() {
 
 function UpdateGameStatus() {
   if (game.in_checkmate()) {
-    divMessage.html(game.turn() === playerColor ? 'Checkmate. Stockfish wins.' : 'Checkmate. You win.');
+    divMessage.html(game.turn() === playerColor ? 'Checkmate. ' + SelectedEngineName() + ' wins.' : 'Checkmate. You win.');
   } else if (game.in_draw()) {
     divMessage.html('Game drawn.');
   } else if (game.in_check()) {
-    divMessage.html(game.turn() === playerColor ? 'You are in check.' : 'Stockfish is in check.');
+    divMessage.html(game.turn() === playerColor ? 'You are in check.' : SelectedEngineName() + ' is in check.');
   } else {
     divMessage.html('');
   }
@@ -879,6 +940,11 @@ $(function () {
     if (board)
       board = CreateChessboard(game.fen(), gameStarted);
   });
+  $('#engineSelect').on('change', function () {
+    selectedEngine = this.value;
+    UpdateDifficultyOptions();
+  });
+  UpdateDifficultyOptions();
   ApplyPieceTheme(false);
   ShowEmptyBoard();
 

@@ -10,11 +10,11 @@ namespace Chess.StockfishPlayer.Web.Controllers
     
     public class HomeController : Controller
     {
-        private readonly StockfishHelper stockfishHelper;
+        private readonly IServiceProvider serviceProvider;
         private readonly OpenAiCommentaryService commentaryService;
-        public HomeController(StockfishHelper stockfishHelper, OpenAiCommentaryService commentaryService)
+        public HomeController(IServiceProvider serviceProvider, OpenAiCommentaryService commentaryService)
         {
-            this.stockfishHelper = stockfishHelper;
+            this.serviceProvider = serviceProvider;
             this.commentaryService = commentaryService;
         }
 
@@ -26,11 +26,15 @@ namespace Chess.StockfishPlayer.Web.Controllers
 
         [HttpPost]
         [Route("StartGame")]
-        public IActionResult StartGame([FromBody] string? elo)
+        public IActionResult StartGame([FromBody] EngineMoveRequest? request)
         {
-            var isFullStrength = string.Equals(elo, "full", StringComparison.OrdinalIgnoreCase);
-            if (!isFullStrength && (!int.TryParse(elo, out var eloRating) || !StockfishHelper.IsSupportedElo(eloRating)))
+            if (request is null || !IsSupportedEngine(request.Engine))
+                return BadRequest("A supported chess engine is required.");
+
+            if (request.Engine == "stockfish" && !request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
                 return BadRequest("Elo must be between 1320 and 3190.");
+            if (request.Engine == "leela" && !IsSupportedLeelaMoveTime(request.LeelaMoveTimeMs))
+                return BadRequest("Leela search time must be one of the supported presets.");
 
             return Json(200);
         }
@@ -42,10 +46,15 @@ namespace Chess.StockfishPlayer.Web.Controllers
             if (request is null || string.IsNullOrWhiteSpace(request.FenString))
                 return BadRequest("A FEN position is required.");
 
-            if (!request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
-                return BadRequest("Elo must be between 1320 and 3190.");
+            if (!IsSupportedEngine(request.Engine))
+                return BadRequest("A supported chess engine is required.");
 
-            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo, request.FullStrength);
+            if (request.Engine == "stockfish" && !request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
+                return BadRequest("Elo must be between 1320 and 3190.");
+            if (request.Engine == "leela" && !IsSupportedLeelaMoveTime(request.LeelaMoveTimeMs))
+                return BadRequest("Leela search time must be one of the supported presets.");
+
+            var result = await AnalyzeAsync(request);
             return Json(result);
         }
 
@@ -68,10 +77,15 @@ namespace Chess.StockfishPlayer.Web.Controllers
             if (request is null || string.IsNullOrWhiteSpace(request.FenString))
                 return BadRequest("A FEN position is required.");
 
-            if (!request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
-                return BadRequest("Elo must be between 1320 and 3190.");
+            if (!IsSupportedEngine(request.Engine))
+                return BadRequest("A supported chess engine is required.");
 
-            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo, request.FullStrength);
+            if (request.Engine == "stockfish" && !request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
+                return BadRequest("Elo must be between 1320 and 3190.");
+            if (request.Engine == "leela" && !IsSupportedLeelaMoveTime(request.LeelaMoveTimeMs))
+                return BadRequest("Leela search time must be one of the supported presets.");
+
+            var result = await AnalyzeAsync(request);
             return Json(result);
         }
 
@@ -82,11 +96,33 @@ namespace Chess.StockfishPlayer.Web.Controllers
             if (request is null || string.IsNullOrWhiteSpace(request.FenString))
                 return BadRequest("A FEN position is required.");
 
-            if (!request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
-                return BadRequest("Elo must be between 1320 and 3190.");
+            if (!IsSupportedEngine(request.Engine))
+                return BadRequest("A supported chess engine is required.");
 
-            var result = await stockfishHelper.MakeMoveWithFEN(request.FenString, request.Elo, request.FullStrength);
+            if (request.Engine == "stockfish" && !request.FullStrength && !StockfishHelper.IsSupportedElo(request.Elo))
+                return BadRequest("Elo must be between 1320 and 3190.");
+            if (request.Engine == "leela" && !IsSupportedLeelaMoveTime(request.LeelaMoveTimeMs))
+                return BadRequest("Leela search time must be one of the supported presets.");
+
+            var result = await AnalyzeAsync(request);
             return Json(result);
+        }
+
+        private static bool IsSupportedEngine(string engine)
+        {
+            return engine is "stockfish" or "leela";
+        }
+
+        private static bool IsSupportedLeelaMoveTime(int moveTimeMs)
+        {
+            return moveTimeMs is 250 or 500 or 1000 or 2000 or 4000;
+        }
+
+        private Task<EngineAnalysisResponse> AnalyzeAsync(EngineMoveRequest request)
+        {
+            return request.Engine == "leela"
+                ? serviceProvider.GetRequiredService<LeelaChessHelper>().AnalyzeAsync(request.FenString!, request.LeelaMoveTimeMs)
+                : serviceProvider.GetRequiredService<StockfishHelper>().MakeMoveWithFEN(request.FenString!, request.Elo, request.FullStrength);
         }
 
 

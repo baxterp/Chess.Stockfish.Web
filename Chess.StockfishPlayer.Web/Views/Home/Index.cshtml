@@ -12,8 +12,8 @@
     <div class="game-page">
         <header class="hero-heading">
             <div class="eyebrow"><span class="eyebrow-mark"></span> The most classic game</div>
-            <h1>Stockfish <span>Chess</span></h1>
-            <p class="hero-copy">A chess project built as a practical way to explore web development</p>
+            <h1>Multi-Engine <span>Chess</span></h1>
+            <p class="hero-copy">Choose your engine and take on Stockfish or Leela Chess Zero.</p>
             <div class="hero-actions">
                 <button id="themeModeToggle" class="theme-mode-toggle" type="button" aria-pressed="false">
                     <i class="fa-solid fa-moon" aria-hidden="true"></i>
@@ -33,6 +33,14 @@
                 <p class="card-description">Choose your challenge, then start when you’re ready.</p>
 
                 <div class="control-group">
+                    <label class="control-label" for="engineSelect">Chess engine</label>
+                    <select id="engineSelect" class="form-select difficulty-button" aria-label="Chess engine">
+                        <option value="stockfish" selected>Stockfish</option>
+                        <option value="leela">Leela Chess Zero</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
                     <label class="control-label" for="dropdownMenuButton">Difficulty</label>
                     <div class="dropdown difficulty-dropdown">
                         <button id="dropdownMenuButton" class="btn btn-secondary dropdown-toggle difficulty-button" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -45,7 +53,7 @@
                             <a class="dropdown-item" href="javascript:ItemSelected('full')">Full strength - ~3650</a>
                         </div>
                     </div>
-                    <p class="difficulty-note">Elo presets use Stockfish’s UCI limit (1320–3190). Full strength disables that limit; ~3650 Elo is an estimate.</p>
+                    <p id="difficultyNote" class="difficulty-note">Elo presets use Stockfish’s UCI limit (1320–3190). Full strength disables that limit; ~3650 Elo is an estimate.</p>
                 </div>
 
                 <div class="control-group">
