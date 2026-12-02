@@ -87,6 +87,7 @@
                 <div class="game-actions">
                     <button id="btnRestart" type="button" class="btn" onclick="RestartGame()" disabled>Restart Game</button>
                     <button id="btnUndo" type="button" class="btn" onclick="UndoTurn()" disabled>Undo turn</button>
+                    <button id="btnResign" type="button" class="btn" onclick="ResignGame()" disabled>Resign</button>
                     <button id="btnStartOver" type="button" class="btn" onclick="window.location.reload()">Start Over</button>
                 </div>
 
@@ -183,6 +184,13 @@
                 <p class="game-result-kicker">The final move</p>
                 <h2 id="gameResultTitle"></h2>
                 <p id="gameResultReason"></p>
+                <section id="postGameAnalysis" class="post-game-analysis" aria-labelledby="postGameAnalysisTitle">
+                    <h3 id="postGameAnalysisTitle">Game analysis</h3>
+                    <p id="postGameAnalysisStatus">Review the game move by move with the selected engine.</p>
+                    <button id="analyzeGameButton" class="btn" type="button">Analyze game</button>
+                    <div id="postGameAnalysisSummary" aria-live="polite"></div>
+                    <ol id="postGameAnalysisMoves"></ol>
+                </section>
                 <button id="dismissGameResult" class="btn start-button" type="button">Back to the board</button>
             </section>
         </div>

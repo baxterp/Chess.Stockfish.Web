@@ -4,6 +4,7 @@ var game = new Chess();
 var difficulty = 1320;
 var fullStrength = false;
 var gameStarted = false;
+var gameResigned = false;
 var gameStarting = false;
 var engineThinking = false;
 var touchInputInProgress = false;
@@ -149,12 +150,13 @@ function DisableControls() {
   $('#playerColorSelect').prop('disabled', true);
   $('#btnStart').addClass('disabled');
   $('#btnStart').prop("disabled", true);
+  $('#btnResign').prop('disabled', false);
   $('.show-best-move-button').prop('disabled', false);
   gameStarted = true;
 }
 
 function StartGame() {
-  if (game.game_over()) {
+  if (game.game_over() || gameResigned) {
     window.location.reload();
     return;
   }
@@ -183,6 +185,7 @@ function StartGame() {
     })
     .then(function () {
       game.reset();
+      gameResigned = false;
       ApplyPieceTheme(false);
       UpdateMoveHistory();
       ClearBestMoveHighlight();
@@ -243,6 +246,7 @@ function ItemSelected(difficultyIN) {
 function onDragStart(source, piece) {
   return !touchInputInProgress &&
     gameStarted &&
+    !gameResigned &&
     !engineThinking &&
     game.turn() === playerColor &&
     piece.charAt(0) === playerColor;
@@ -257,7 +261,7 @@ function onDrop(source, target) {
 }
 
 function TryMakePlayerMove(source, target) {
-  if (!gameStarted || engineThinking || game.turn() !== playerColor)
+  if (!gameStarted || gameResigned || engineThinking || game.turn() !== playerColor)
     return false;
 
   var piece = game.get(source);
@@ -276,6 +280,9 @@ function TryMakePlayerMove(source, target) {
 }
 
 function CompletePlayerMove(source, target, promotion) {
+  if (gameResigned)
+    return false;
+
   var move = game.move({ from: source, to: target, promotion: promotion });
 
   if (move === null)
@@ -376,6 +383,8 @@ function RestartGame() {
   $('#gameResultDialog').prop('hidden', true);
   engineThinking = true;
   game.reset();
+  gameResigned = false;
+  $('#btnResign').prop('disabled', false);
   board.position('start');
   ClearTouchSelection();
   ClearBestMoveHighlight();
@@ -394,7 +403,7 @@ function RestartGame() {
 }
 
 function UndoTurn() {
-  if (!gameStarted || engineThinking || game.history().length === 0)
+  if (!gameStarted || gameResigned || engineThinking || game.history().length === 0)
     return;
 
   engineThinking = true;
@@ -426,7 +435,23 @@ function UpdateMoveHistory() {
 
 function UpdateGameControls() {
   var minimumUndoMoves = playerColor === 'b' ? 2 : 1;
-  $('#btnUndo').prop('disabled', engineThinking || game.history().length < minimumUndoMoves);
+  $('#btnUndo').prop('disabled', gameResigned || engineThinking || game.history().length < minimumUndoMoves);
+  $('#btnResign').prop('disabled', !gameStarted || gameResigned || game.game_over());
+}
+
+function ResignGame() {
+  if (!gameStarted || gameResigned || game.game_over() || engineThinking)
+    return;
+
+  gameResigned = true;
+  engineThinking = false;
+  $('#btnResign').prop('disabled', true);
+  $('#btnUndo').prop('disabled', true);
+  $('.show-best-move-button').prop('disabled', true);
+  $('#promotionDialog').prop('hidden', true).removeData('pending-move');
+  promotionPending = false;
+  HideOverlay();
+  UpdateGameStatus();
 }
 
 function ChoosePromotion(piece) {
@@ -535,7 +560,7 @@ function SelectTouchSquare(square) {
 }
 
 function ShowBestMove() {
-  if (!gameStarted || engineThinking || game.turn() !== playerColor || game.game_over())
+  if (!gameStarted || gameResigned || engineThinking || game.turn() !== playerColor || game.game_over())
     return;
 
   ClearTouchSelection();
@@ -593,7 +618,7 @@ function ShowBestMove() {
 }
 
 function MakeBestMove() {
-  if (!gameStarted || engineThinking || game.turn() !== playerColor || game.game_over())
+  if (!gameStarted || gameResigned || engineThinking || game.turn() !== playerColor || game.game_over())
     return;
 
   ClearTouchSelection();
@@ -886,7 +911,10 @@ function ShowGameResult() {
   var title;
   var reason;
 
-  if (game.in_checkmate()) {
+  if (gameResigned) {
+    title = 'Defeat';
+    reason = (playerColor === 'w' ? 'Black' : 'White') + ' wins by resignation.';
+  } else if (game.in_checkmate()) {
     var winner = game.turn() === 'w' ? 'Black' : 'White';
     var playerWon = game.turn() !== playerColor;
     title = playerWon ? 'Victory' : 'Defeat';
@@ -907,9 +935,86 @@ function ShowGameResult() {
 
   $('#gameResultTitle').text(title);
   $('#gameResultReason').text(reason);
+  $('#postGameAnalysisStatus').text('Review the game move by move with ' + SelectedEngineName() + '.');
+  $('#postGameAnalysisSummary').empty();
+  $('#postGameAnalysisMoves').empty();
+  $('#analyzeGameButton').prop('disabled', false).text('Analyze game');
   $('#btnStart').removeClass('disabled').prop('disabled', false).find('span').text('Restart game');
   $('#gameResultDialog').prop('hidden', false);
   $('#dismissGameResult').trigger('focus');
+}
+
+function AnalyzeCompletedGame() {
+  var moves = game.history({ verbose: true });
+  if (!moves.length)
+    return;
+
+  var replay = new Chess();
+  moves = moves.map(function (move) {
+    var before = replay.fen();
+    replay.move({ from: move.from, to: move.to, promotion: move.promotion });
+    return Object.assign({}, move, { before: before });
+  });
+
+  var analysisResults = [];
+  var moveIndex = 0;
+  var button = $('#analyzeGameButton');
+  button.prop('disabled', true).text('Analyzing...');
+  $('#postGameAnalysisSummary').empty();
+  $('#postGameAnalysisMoves').empty();
+
+  function analyzeNextMove() {
+    if (moveIndex >= moves.length) {
+      var missedBestMoves = analysisResults.filter(function (result) { return !result.wasBest; }).length;
+      $('#postGameAnalysisStatus').text('Review complete using ' + SelectedEngineName() + '.');
+      $('#postGameAnalysisSummary').text(
+        analysisResults.length + ' moves reviewed. ' +
+        (analysisResults.length - missedBestMoves) + ' matched the engine’s top choice; ' +
+        missedBestMoves + ' had a different top choice.'
+      );
+      button.prop('disabled', false).text('Analyze again');
+      return;
+    }
+
+    var move = moves[moveIndex];
+    $('#postGameAnalysisStatus').text('Analyzing move ' + (moveIndex + 1) + ' of ' + moves.length + ' with ' + SelectedEngineName() + '...');
+    var request = Object.assign({}, EngineRequestData(), { fenString: move.before });
+    fetch('/EvaluatePosition', {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(request)
+    })
+      .then(function (response) {
+        if (!response.ok)
+          return response.text().then(function (message) {
+            throw new Error(message || 'Analysis request failed (HTTP ' + response.status + ').');
+          });
+        return response.json();
+      })
+      .then(function (result) {
+        var bestMove = result && typeof result.bestMove === 'string'
+          ? result.bestMove.replace('-', '').toLowerCase()
+          : '';
+        var playedMove = (move.from + move.to + (move.promotion || '')).toLowerCase();
+        var wasBest = bestMove === playedMove;
+        analysisResults.push({ wasBest: wasBest });
+        var text = (moveIndex % 2 === 0 ? Math.floor(moveIndex / 2) + 1 + '. White: ' : Math.floor(moveIndex / 2) + 1 + '. Black: ') +
+          move.san + (wasBest ? ' — engine’s top move' : bestMove ? ' — engine preferred ' + bestMove.substring(0, 2) + ' to ' + bestMove.substring(2, 4) : ' — no best move returned');
+        $('#postGameAnalysisMoves').append($('<li>').text(text));
+        moveIndex++;
+        analyzeNextMove();
+      })
+      .catch(function (error) {
+        console.error(error);
+        $('#postGameAnalysisStatus').text('Analysis failed on move ' + (moveIndex + 1) + ': ' + error.message + ' You can try again.');
+        button.prop('disabled', false).text('Try again');
+      });
+  }
+
+  analyzeNextMove();
 }
 
 function DismissGameResult() {
@@ -918,7 +1023,9 @@ function DismissGameResult() {
 }
 
 function UpdateGameStatus() {
-  if (game.in_checkmate()) {
+  if (gameResigned) {
+    divMessage.html('You resigned. ' + SelectedEngineName() + ' wins.');
+  } else if (game.in_checkmate()) {
     divMessage.html(game.turn() === playerColor ? 'Checkmate. ' + SelectedEngineName() + ' wins.' : 'Checkmate. You win.');
   } else if (game.in_draw()) {
     divMessage.html('Game drawn.');
@@ -927,7 +1034,7 @@ function UpdateGameStatus() {
   } else {
     divMessage.html('');
   }
-  if (game.game_over())
+  if (game.game_over() || gameResigned)
     ShowGameResult();
   UpdateSeriousAnalysis();
 }
@@ -939,6 +1046,7 @@ $(function () {
     SetDarkMode(!document.body.classList.contains('dark-mode'));
   });
   $('#dismissGameResult').on('click', DismissGameResult);
+  $('#analyzeGameButton').on('click', AnalyzeCompletedGame);
   $('#gameResultDialog').on('keydown', function (event) {
     if (event.key === 'Escape')
       DismissGameResult();

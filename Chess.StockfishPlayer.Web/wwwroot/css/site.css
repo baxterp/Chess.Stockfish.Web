@@ -551,6 +551,47 @@ select.difficulty-button {
     justify-content: center;
 }
 
+.post-game-analysis {
+    margin: 20px 0;
+    text-align: left;
+}
+
+.post-game-analysis h3 {
+    margin: 0 0 8px;
+    color: #f0d9b5;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+#postGameAnalysisStatus,
+#postGameAnalysisSummary {
+    margin: 8px 0;
+    color: #d8cbbd;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+#postGameAnalysisMoves {
+    display: grid;
+    max-height: 28vh;
+    gap: 6px;
+    overflow-y: auto;
+    margin: 12px 0 0;
+    padding-left: 24px;
+    color: #f7f0e7;
+    font-size: 0.85rem;
+}
+
+#analyzeGameButton {
+    margin: 8px 0;
+    border: 1px solid rgba(215, 173, 124, 0.55);
+    color: #fbf7f0;
+    background: rgba(215, 173, 124, 0.16);
+}
+
+#analyzeGameButton:disabled {
+    opacity: 0.65;
+}
+
 @keyframes result-backdrop-in {
     from { opacity: 0; }
     to { opacity: 1; }

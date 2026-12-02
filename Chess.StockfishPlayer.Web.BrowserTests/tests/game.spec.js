@@ -117,7 +117,7 @@ test('plays as Black and lets Stockfish make the opening move', async ({ page })
 	await page.getByRole('button', { name: 'Undo turn' }).click();
 	await expect(page.locator('#moveHistory')).toContainText('e4');
 	await expect(page.locator('#moveHistory')).not.toContainText('d5');
-	await page.getByRole('button', { name: 'Restart' }).click();
+	await page.locator('#btnRestart').click();
 	await expect(page.locator('#moveHistory')).toContainText('e4');
 });
 
@@ -152,6 +152,79 @@ test('explains a stalemate draw', async ({ page }) => {
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await expect(page.locator('#gameResultTitle')).toHaveText('Draw');
 	await expect(page.locator('#gameResultReason')).toContainText('stalemate');
+});
+
+test('resigning ends the game and keeps post-game analysis available', async ({ page }) => {
+	await page.locator('#myBoard .square-e2').click();
+	await page.locator('#myBoard .square-e4').click();
+	await expect(page.locator('#moveHistory')).toContainText('e5');
+	const historyBeforeResign = await page.locator('#moveHistory').innerText();
+	await page.getByRole('button', { name: 'Resign' }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(page.locator('#gameResultTitle')).toHaveText('Defeat');
+	await expect(page.locator('#gameResultReason')).toHaveText('Black wins by resignation.');
+	await expect(page.getByRole('button', { name: 'Analyze game' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Resign' })).toBeDisabled();
+	await expect(page.locator('#moveHistory')).toHaveText(historyBeforeResign);
+	const fenAfterResign = await page.evaluate(() => game.fen());
+	expect(await page.evaluate(() => TryMakePlayerMove('d2', 'd4'))).toBe(false);
+	expect(await page.evaluate(() => game.fen())).toBe(fenAfterResign);
+	await page.getByRole('button', { name: 'Analyze game' }).click();
+	await expect(page.locator('#postGameAnalysisSummary')).toContainText('2 moves reviewed');
+	await page.getByRole('button', { name: 'Back to the board' }).click();
+	await page.locator('#btnRestart').click();
+	await expect(page.locator('#moveHistory')).toBeEmpty();
+	await expect(page.getByRole('button', { name: 'Resign' })).toBeEnabled();
+});
+
+test('offers post-game analysis and reviews each move with the selected engine', async ({ page }) => {
+	const evaluationRequests = [];
+	const reviewFens = [];
+	page.on('request', request => {
+		if (request.url().endsWith('/EvaluatePosition') && request.postDataJSON().engine === 'stockfish') {
+			evaluationRequests.push(request.postDataJSON());
+			reviewFens.push(request.postDataJSON().fenString);
+		}
+	});
+	await page.evaluate(() => {
+		game.reset();
+		game.move({ from: 'f2', to: 'f3' });
+		game.move({ from: 'e7', to: 'e5' });
+		game.move({ from: 'g2', to: 'g4' });
+		game.move({ from: 'd8', to: 'h4' });
+		board.position(game.fen());
+		UpdateGameStatus();
+	});
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Game analysis' })).toBeVisible();
+	await page.getByRole('button', { name: 'Analyze game' }).click();
+	await expect(page.locator('#postGameAnalysisSummary')).toContainText('4 moves reviewed');
+	await expect(page.locator('#postGameAnalysisMoves li')).toHaveCount(4);
+	expect(evaluationRequests).toHaveLength(4);
+	expect(evaluationRequests.every(request => request.engine === 'stockfish')).toBe(true);
+	expect(reviewFens.every(fen => typeof fen === 'string' && fen.split(' ').length === 6)).toBe(true);
+	expect(reviewFens[0]).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+	expect(reviewFens[3]).toContain(' b ');
+});
+
+test('uses Leela Chess Zero for post-game analysis when selected', async ({ page }) => {
+	await page.locator('#engineSelect').selectOption('leela');
+	await page.evaluate(() => {
+		game.reset();
+		game.move({ from: 'f2', to: 'f3' });
+		game.move({ from: 'e7', to: 'e5' });
+		game.move({ from: 'g2', to: 'g4' });
+		game.move({ from: 'd8', to: 'h4' });
+		board.position(game.fen());
+		UpdateGameStatus();
+	});
+	await expect(page.getByRole('dialog')).toBeVisible();
+	const reviewRequest = page.waitForRequest(request => request.url().endsWith('/EvaluatePosition'));
+	await page.getByRole('button', { name: 'Analyze game' }).click();
+	const request = (await reviewRequest).postDataJSON();
+	expect(request.engine).toBe('leela');
+	expect(request.fenString).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+	await expect(page.locator('#postGameAnalysisSummary')).toContainText('4 moves reviewed');
 });
 
 test('supports click-to-move, history, undo and restart', async ({ page }) => {
