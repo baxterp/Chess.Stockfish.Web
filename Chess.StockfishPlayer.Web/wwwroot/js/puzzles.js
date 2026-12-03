@@ -85,8 +85,8 @@
 	var solved = false;
 	var hintUsed = false;
 	var selectedSquare = null;
-	var touchInputInProgress = false;
 	var suppressNextClick = false;
+	var pointerDownSquare = null;
 	var mouseDownSquare = null;
 	var solvedPuzzles = JSON.parse(localStorage.getItem('chessSolvedPuzzles') || '{}');
 	var status = document.getElementById('puzzleStatus');
@@ -177,25 +177,31 @@
 			board.position(game.fen());
 	}
 
-	function handleTouchStart(event) {
-		if (!event.target.closest('#myBoard .square-55d63'))
+	function handlePointerDown(event) {
+		if (event.pointerType !== 'touch')
 			return;
-		touchInputInProgress = true;
-		event.preventDefault();
+
+		var square = event.target.closest('#myBoard .square-55d63');
+		pointerDownSquare = square ? square.getAttribute('data-square') : null;
 	}
 
-	function handleTouchEnd(event) {
-		if (!touchInputInProgress)
+	function handlePointerUp(event) {
+		if (event.pointerType !== 'touch' || pointerDownSquare === null)
 			return;
 
-		event.preventDefault();
-		var touch = event.changedTouches[0];
-		var targetElement = document.elementFromPoint(touch.clientX, touch.clientY);
-		var square = targetElement && targetElement.closest('#myBoard .square-55d63');
-		if (square)
-			handleSquareTap(square.getAttribute('data-square'));
+		var sourceSquare = pointerDownSquare;
+		pointerDownSquare = null;
+		var targetSquare = event.target.closest('#myBoard .square-55d63');
+		if (!targetSquare) {
+			var targetElement = document.elementFromPoint(event.clientX, event.clientY);
+			targetSquare = targetElement && targetElement.closest('#myBoard .square-55d63');
+		}
+		var target = targetSquare && targetSquare.getAttribute('data-square');
+		if (target)
+			handleSquareTap(target);
+		else if (sourceSquare === selectedSquare)
+			clearSelection();
 
-		touchInputInProgress = false;
 		suppressNextClick = true;
 		window.setTimeout(function () { suppressNextClick = false; }, 400);
 	}
@@ -288,9 +294,12 @@
 			onDrop: onDrop
 		});
 		var boardElement = document.getElementById('myBoard');
-		boardElement.addEventListener('touchstart', handleTouchStart, { capture: true, passive: false });
-		boardElement.addEventListener('touchend', handleTouchEnd, { capture: true, passive: false });
-		boardElement.addEventListener('touchcancel', clearSelection, { capture: true });
+		boardElement.addEventListener('pointerdown', handlePointerDown, { capture: true });
+		boardElement.addEventListener('pointerup', handlePointerUp, { capture: true });
+		boardElement.addEventListener('pointercancel', function () {
+			pointerDownSquare = null;
+			clearSelection();
+		}, { capture: true });
 		document.addEventListener('mousedown', function (event) {
 			var square = event.target.closest && event.target.closest('#myBoard .square-55d63');
 			mouseDownSquare = square && boardElement.contains(square) ? square.getAttribute('data-square') : null;
@@ -301,8 +310,6 @@
 				mouseDownSquare = null;
 				return;
 			}
-			if (touchInputInProgress)
-				return;
 			var square = event.target.closest('#myBoard .square-55d63');
 			var squareName = mouseDownSquare || (square && boardElement.contains(square) ? square.getAttribute('data-square') : null);
 			mouseDownSquare = null;

@@ -85,31 +85,35 @@ test('shows a hint without changing the position', async ({ page }) => {
 	await expect(page.locator('#myBoard .square-g7 img')).toHaveCount(0);
 });
 
-test('moves a piece by selecting it and tapping its destination', async ({ browser }) => {
-	const context = await browser.newContext({ hasTouch: true, isMobile: true });
+for (const viewport of [
+	{ name: 'phone', width: 390, height: 844 },
+	{ name: 'tablet', width: 820, height: 1180 }
+]) {
+	test(`moves a piece by tapping on a ${viewport.name} touchscreen`, async ({ browser }) => {
+		const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport });
+		const page = await context.newPage();
+		await page.goto('/Puzzles');
+		await expect(page.locator('#myBoard .square-55d63')).toHaveCount(64);
+
+		await page.locator('#myBoard .square-g6').tap();
+		await expect(page.locator('#myBoard .square-g6')).toHaveClass(/touch-selected/);
+		await expect(page.locator('#myBoard .square-g7')).toHaveClass(/touch-legal-move/);
+
+		await page.locator('#myBoard .square-g7').tap();
+		await expect(page.locator('#puzzleStatus')).toContainText('Correct! Qg7 is checkmate');
+		await expect(page.locator('#myBoard .square-g7 img')).toHaveCount(1);
+		await context.close();
+	});
+}
+
+test('cancelling a touch gesture clears the pending tap', async ({ browser }) => {
+	const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 	const page = await context.newPage();
 	await page.goto('/Puzzles');
-	await expect(page.locator('#myBoard .square-55d63')).toHaveCount(64);
-
-	const source = await page.locator('#myBoard .square-g6').boundingBox();
-	await page.dispatchEvent('#myBoard .square-g6', 'touchstart', {
-		changedTouches: [{ identifier: 1, target: await page.locator('#myBoard .square-g6').elementHandle(), clientX: source.x + source.width / 2, clientY: source.y + source.height / 2 }]
-	});
-	await page.dispatchEvent('#myBoard .square-g6', 'touchend', {
-		changedTouches: [{ identifier: 1, target: await page.locator('#myBoard .square-g6').elementHandle(), clientX: source.x + source.width / 2, clientY: source.y + source.height / 2 }]
-	});
-	await expect(page.locator('#myBoard .square-g6')).toHaveClass(/touch-selected/);
-	await expect(page.locator('#myBoard .square-g7')).toHaveClass(/touch-legal-move/);
-
-	const destination = await page.locator('#myBoard .square-g7').boundingBox();
-	await page.dispatchEvent('#myBoard .square-g7', 'touchstart', {
-		changedTouches: [{ identifier: 2, target: await page.locator('#myBoard .square-g7').elementHandle(), clientX: destination.x + destination.width / 2, clientY: destination.y + destination.height / 2 }]
-	});
-	await page.dispatchEvent('#myBoard .square-g7', 'touchend', {
-		changedTouches: [{ identifier: 2, target: await page.locator('#myBoard .square-g7').elementHandle(), clientX: destination.x + destination.width / 2, clientY: destination.y + destination.height / 2 }]
-	});
-	await expect(page.locator('#puzzleStatus')).toContainText('Correct! Qg7 is checkmate');
-	await expect(page.locator('#myBoard .square-g7 img')).toHaveCount(1);
+	await page.locator('#myBoard .square-g6').dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 1, isPrimary: true, clientX: 100, clientY: 100, bubbles: true });
+	await page.locator('#myBoard .square-g6').dispatchEvent('pointercancel', { pointerType: 'touch', pointerId: 1, isPrimary: true, clientX: 100, clientY: 100, bubbles: true });
+	await page.locator('#myBoard .square-g7').tap();
+	await expect(page.locator('#myBoard .square-g7 img')).toHaveCount(0);
 	await context.close();
 });
 
