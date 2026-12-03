@@ -2,11 +2,10 @@
 	var puzzles = {
 		mateInOne: {
 			title: 'Find checkmate in one',
-			difficulty: 'Beginner',
+			difficulty: 'Easy',
 			fen: '7k/8/5KQ1/8/8/8/8/8 w - - 0 1',
 			from: 'g6',
 			to: 'g7',
-			move: 'Qg7#',
 			hint: 'Move the queen one square diagonally next to the black king.',
 			wrongHint: 'Find the queen move that checks the king.',
 			feedback: 'Correct! Qg7 is checkmate. Puzzle solved.',
@@ -14,11 +13,10 @@
 		},
 		backRankMate: {
 			title: 'Find the back-rank checkmate',
-			difficulty: 'Beginner',
+			difficulty: 'Easy',
 			fen: '6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1',
 			from: 'e1',
 			to: 'e8',
-			move: 'Re8#',
 			hint: 'The open e-file points straight at the black king.',
 			wrongHint: 'Look for a checking move along the e-file.',
 			feedback: 'Correct! Re8 is checkmate. Puzzle solved.',
@@ -26,15 +24,58 @@
 		},
 		rookMate: {
 			title: 'Find the rook checkmate',
-			difficulty: 'Beginner',
+			difficulty: 'Easy',
 			fen: '7k/5K2/8/8/8/8/8/6R1 w - - 0 1',
 			from: 'g1',
 			to: 'h1',
-			move: 'Rh1#',
 			hint: 'Use the rook to cover the h-file beside the black king.',
 			wrongHint: 'Find a rook move that checks along the edge of the board.',
 			feedback: 'Correct! Rh1 is checkmate. Puzzle solved.',
 			solution: 'Solution: Rh1#. The white king protects the rook and controls the escape squares.'
+		},
+		queenSideMate: {
+			title: 'Find the queenside checkmate',
+			difficulty: 'Medium',
+			fen: 'k7/8/1QK5/8/8/8/8/8 w - - 0 1',
+			from: 'b6',
+			to: 'b7',
+			hint: 'Bring the queen beside the king on the b-file.',
+			wrongHint: 'Look for a queen move that checks along the diagonal.',
+			feedback: 'Correct! Qb7 is checkmate. Puzzle solved.',
+			solution: 'Solution: Qb7#. The white king protects the queen and every escape square is covered.'
+		},
+		cornerMate: {
+			title: 'Find the corner checkmate',
+			difficulty: 'Medium',
+			fen: '8/8/8/8/8/1QK5/8/k7 w - - 0 1',
+			from: 'b3',
+			to: 'b2',
+			hint: 'Move the queen one square toward the lower corner.',
+			wrongHint: 'The queen can cover both escape squares from b2.',
+			feedback: 'Correct! Qb2 is checkmate. Puzzle solved.',
+			solution: 'Solution: Qb2#. The queen checks diagonally and the king protects it.'
+		},
+		rookFileMate: {
+			title: 'Find the long-file checkmate',
+			difficulty: 'Hard',
+			fen: '7k/8/6K1/8/8/8/8/R7 w - - 0 1',
+			from: 'a1',
+			to: 'a8',
+			hint: 'Use the open a-file to deliver check along the eighth rank.',
+			wrongHint: 'The rook can reach the far rank in one move.',
+			feedback: 'Correct! Ra8 is checkmate. Puzzle solved.',
+			solution: 'Solution: Ra8#. The rook seals the eighth rank while the king covers h7.'
+		},
+		rookRankMate: {
+			title: 'Find the back-rank rook mate',
+			difficulty: 'Hard',
+			fen: 'k7/8/1K6/8/8/8/8/7R w - - 0 1',
+			from: 'h1',
+			to: 'h8',
+			hint: 'Bring the rook to the eighth rank.',
+			wrongHint: 'The rook can check across the black king’s rank.',
+			feedback: 'Correct! Rh8 is checkmate. Puzzle solved.',
+			solution: 'Solution: Rh8#. The white king protects the escape square on a7.'
 		}
 	};
 	var selectedPuzzleId = 'mateInOne';
@@ -43,6 +84,10 @@
 	var board;
 	var solved = false;
 	var hintUsed = false;
+	var selectedSquare = null;
+	var touchInputInProgress = false;
+	var suppressNextClick = false;
+	var mouseDownSquare = null;
 	var solvedPuzzles = JSON.parse(localStorage.getItem('chessSolvedPuzzles') || '{}');
 	var status = document.getElementById('puzzleStatus');
 	var solvedCountElement = document.getElementById('puzzlesSolved');
@@ -50,6 +95,17 @@
 	function setStatus(message, state) {
 		status.textContent = message;
 		status.dataset.state = state || 'neutral';
+	}
+
+	function showCompletionDialog(reason) {
+		document.getElementById('puzzleResultReason').textContent = reason;
+		document.getElementById('puzzleResultDialog').hidden = false;
+		document.getElementById('puzzleResultContinue').focus();
+	}
+
+	function dismissCompletionDialog() {
+		document.getElementById('puzzleResultDialog').hidden = true;
+		document.getElementById('puzzleHint').focus();
 	}
 
 	function setDarkMode(enabled, persist) {
@@ -66,6 +122,84 @@
 		board.position(game.fen());
 	}
 
+	function clearSelection() {
+		selectedSquare = null;
+		document.querySelectorAll('#myBoard .touch-selected, #myBoard .touch-legal-move, #myBoard .touch-legal-capture')
+			.forEach(function (square) {
+				square.classList.remove('touch-selected', 'touch-legal-move', 'touch-legal-capture');
+			});
+	}
+
+	function selectSquare(square) {
+		clearSelection();
+		selectedSquare = square;
+		var selectedElement = document.querySelector('#myBoard .square-' + square);
+		if (selectedElement)
+			selectedElement.classList.add('touch-selected');
+
+		game.moves({ square: square, verbose: true }).forEach(function (move) {
+			var targetElement = document.querySelector('#myBoard .square-' + move.to);
+			if (targetElement)
+				targetElement.classList.add(move.flags.indexOf('c') !== -1 || move.flags.indexOf('e') !== -1 ? 'touch-legal-capture' : 'touch-legal-move');
+		});
+	}
+
+	function handleSquareTap(square) {
+		if (solved)
+			return;
+
+		var piece = game.get(square);
+		if (selectedSquare === null) {
+			if (piece && piece.color === game.turn())
+				selectSquare(square);
+			return;
+		}
+
+		if (square === selectedSquare) {
+			clearSelection();
+			return;
+		}
+
+		if (piece && piece.color === game.turn()) {
+			selectSquare(square);
+			return;
+		}
+
+		var source = selectedSquare;
+		clearSelection();
+		var move = game.move({ from: source, to: square, promotion: 'q' });
+		if (!move)
+			return;
+
+		game.undo();
+		var result = onDrop(source, square);
+		if (result !== 'snapback')
+			board.position(game.fen());
+	}
+
+	function handleTouchStart(event) {
+		if (!event.target.closest('#myBoard .square-55d63'))
+			return;
+		touchInputInProgress = true;
+		event.preventDefault();
+	}
+
+	function handleTouchEnd(event) {
+		if (!touchInputInProgress)
+			return;
+
+		event.preventDefault();
+		var touch = event.changedTouches[0];
+		var targetElement = document.elementFromPoint(touch.clientX, touch.clientY);
+		var square = targetElement && targetElement.closest('#myBoard .square-55d63');
+		if (square)
+			handleSquareTap(square.getAttribute('data-square'));
+
+		touchInputInProgress = false;
+		suppressNextClick = true;
+		window.setTimeout(function () { suppressNextClick = false; }, 400);
+	}
+
 	function updateSolvedCount() {
 		solvedCountElement.textContent = String(Object.keys(solvedPuzzles).filter(function (id) { return solvedPuzzles[id]; }).length);
 	}
@@ -79,7 +213,7 @@
 		if (!move)
 			return 'snapback';
 
-		if (source === puzzle.from && target === puzzle.to) {
+		if (source === puzzle.from && target === puzzle.to && game.in_checkmate()) {
 			solved = true;
 			if (!solvedPuzzles[selectedPuzzleId]) {
 				solvedPuzzles[selectedPuzzleId] = true;
@@ -88,6 +222,7 @@
 			}
 			updateBoard();
 			setStatus(puzzle.feedback, 'success');
+			showCompletionDialog(puzzle.feedback);
 			return;
 		}
 
@@ -98,6 +233,7 @@
 	}
 
 	function loadPuzzle(puzzleId) {
+		clearSelection();
 		selectedPuzzleId = puzzleId;
 		puzzle = puzzles[selectedPuzzleId];
 		game = new Chess(puzzle.fen);
@@ -109,6 +245,7 @@
 		board.orientation(game.turn() === 'w' ? 'white' : 'black');
 		updateBoard();
 		setStatus('Find the best move for ' + (game.turn() === 'w' ? 'White' : 'Black') + '.', 'neutral');
+		document.getElementById('puzzleResultDialog').hidden = true;
 	}
 
 	function highlightHint() {
@@ -133,6 +270,7 @@
 		}
 		updateBoard();
 		setStatus(puzzle.solution, 'success');
+		showCompletionDialog(puzzle.solution);
 	}
 
 	function initializePuzzle() {
@@ -149,10 +287,37 @@
 			onDragStart: onDragStart,
 			onDrop: onDrop
 		});
+		var boardElement = document.getElementById('myBoard');
+		boardElement.addEventListener('touchstart', handleTouchStart, { capture: true, passive: false });
+		boardElement.addEventListener('touchend', handleTouchEnd, { capture: true, passive: false });
+		boardElement.addEventListener('touchcancel', clearSelection, { capture: true });
+		document.addEventListener('mousedown', function (event) {
+			var square = event.target.closest && event.target.closest('#myBoard .square-55d63');
+			mouseDownSquare = square && boardElement.contains(square) ? square.getAttribute('data-square') : null;
+		}, true);
+		document.addEventListener('click', function (event) {
+			if (suppressNextClick) {
+				suppressNextClick = false;
+				mouseDownSquare = null;
+				return;
+			}
+			if (touchInputInProgress)
+				return;
+			var square = event.target.closest('#myBoard .square-55d63');
+			var squareName = mouseDownSquare || (square && boardElement.contains(square) ? square.getAttribute('data-square') : null);
+			mouseDownSquare = null;
+			if (squareName)
+				handleSquareTap(squareName);
+		}, true);
 		document.getElementById('puzzleSelect').addEventListener('change', function () { loadPuzzle(this.value); });
 		document.getElementById('puzzleHint').addEventListener('click', highlightHint);
 		document.getElementById('puzzleReset').addEventListener('click', function () { loadPuzzle(selectedPuzzleId); });
 		document.getElementById('puzzleSolution').addEventListener('click', showSolution);
+		document.getElementById('puzzleResultContinue').addEventListener('click', dismissCompletionDialog);
+		document.getElementById('puzzleResultDialog').addEventListener('keydown', function (event) {
+			if (event.key === 'Escape')
+				dismissCompletionDialog();
+		});
 		if ('ResizeObserver' in window) {
 			new ResizeObserver(function () { board.resize(); }).observe(document.getElementById('myBoard'));
 		} else {

@@ -12,6 +12,10 @@
                 <i class="fa-brands fa-github" aria-hidden="true"></i>
                 <span>Github Repo</span>
             </a>
+            <a class="theme-mode-toggle" asp-controller="Home" asp-action="Index">
+                <i class="fa-solid fa-chess" aria-hidden="true"></i>
+                <span>Home</span>
+            </a>
         </div>
     </header>
 
@@ -25,16 +29,26 @@
                 <label class="puzzle-selector-label" for="puzzleSelect">
                     <span class="puzzle-difficulty">Choose puzzle</span>
                     <select id="puzzleSelect" class="form-select puzzle-selector" aria-label="Choose a chess puzzle">
-                        <option value="mateInOne">Puzzle 1 — Queen mate</option>
-                        <option value="backRankMate">Puzzle 2 — Back-rank mate</option>
-                        <option value="rookMate">Puzzle 3 — Rook mate</option>
+                        <optgroup label="Easy">
+                            <option value="mateInOne">1 — Queen mate</option>
+                            <option value="backRankMate">2 — Back-rank mate</option>
+                            <option value="rookMate">3 — Rook mate</option>
+                        </optgroup>
+                        <optgroup label="Medium">
+                            <option value="queenSideMate">4 — Queenside queen mate</option>
+                            <option value="cornerMate">5 — Corner queen mate</option>
+                        </optgroup>
+                        <optgroup label="Hard">
+                            <option value="rookFileMate">6 — Long-file rook mate</option>
+                            <option value="rookRankMate">7 — Back-rank rook mate</option>
+                        </optgroup>
                     </select>
                 </label>
             </div>
             <div class="board-frame">
                 <div id="myBoard" aria-label="Puzzle chessboard"></div>
             </div>
-            <p class="puzzle-board-caption">Move a piece by dragging it or selecting its destination square.</p>
+            <p class="puzzle-board-caption">Tap a piece, then tap its destination square, or drag to move.</p>
         </div>
 
         <aside class="puzzle-tools" aria-label="Puzzle tools">
@@ -50,6 +64,16 @@
         </aside>
     </section>
 </main>
+
+<div id="puzzleResultDialog" class="game-result-backdrop" hidden>
+    <section class="game-result-dialog" role="dialog" aria-modal="true" aria-labelledby="puzzleResultTitle" aria-describedby="puzzleResultReason">
+        <div class="game-result-emblem" aria-hidden="true">♛</div>
+        <p class="game-result-kicker">Puzzle complete</p>
+        <h2 id="puzzleResultTitle">Well played!</h2>
+        <p id="puzzleResultReason">You found the winning move.</p>
+        <button id="puzzleResultContinue" class="btn start-button" type="button">Continue solving</button>
+    </section>
+</div>
 
 @section Scripts {
     <script src="~/js/puzzles.js" asp-append-version="true"></script>
