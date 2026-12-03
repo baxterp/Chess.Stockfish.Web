@@ -133,6 +133,38 @@ body.dark-mode .theme-mode-toggle {
     background: #22252b;
 }
 
+body.dark-mode .puzzle-board-panel,
+body.dark-mode .puzzle-tools {
+    border-color: rgba(231, 220, 207, 0.13);
+    background: rgba(34, 37, 43, 0.92);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+body.dark-mode .puzzle-heading h1,
+body.dark-mode .puzzle-board-heading h2,
+body.dark-mode .puzzle-status,
+body.dark-mode .puzzle-progress > span:first-child {
+    color: var(--ink);
+}
+
+body.dark-mode .puzzle-selector {
+    border-color: rgba(211, 164, 119, 0.42);
+    color: var(--ink);
+    background-color: #1b1e23;
+}
+
+body.dark-mode .puzzle-button-secondary {
+    border-color: rgba(211, 164, 119, 0.42);
+    color: var(--ink);
+    background: #1b1e23;
+}
+
+body.dark-mode .puzzle-button-secondary:hover,
+body.dark-mode .puzzle-button-secondary:focus-visible {
+    border-color: var(--accent);
+    background: #29231f;
+}
+
 .theme-mode-toggle {
     display: inline-flex;
     align-items: center;

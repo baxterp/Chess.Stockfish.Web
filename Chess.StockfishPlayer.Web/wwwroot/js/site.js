@@ -1040,6 +1040,9 @@ function UpdateGameStatus() {
 }
 
 $(function () {
+  if (document.getElementById('puzzleStatus'))
+    return;
+
   divMessage = $('#divMessage');
   SetDarkMode(localStorage.getItem('chessSiteMode') !== 'normal');
   $('#themeModeToggle').on('click', function () {

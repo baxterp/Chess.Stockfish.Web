@@ -18,7 +18,6 @@ namespace Chess.StockfishPlayer.Web.Controllers
             this.commentaryService = commentaryService;
         }
 
-        [Route("")]
         public async Task<IActionResult> Index()
         {
             return await Task.Run(() => View());
