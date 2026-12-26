@@ -1,9 +1,12 @@
+using DomainSecrestsStore.Client;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<Chess.StockfishPlayer.Web.Helpers.StockfishHelper>();
 builder.Services.AddSingleton<Chess.StockfishPlayer.Web.Helpers.LeelaChessHelper>();
+builder.Services.AddDomainSecrets(o => builder.Configuration.GetSection("SecretStore").Bind(o));
 builder.Services.AddHttpClient<Chess.StockfishPlayer.Web.Services.OpenAiCommentaryService>();
 
 var app = builder.Build();

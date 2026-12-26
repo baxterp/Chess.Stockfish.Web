@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Chess.StockfishPlayer.Web.Models;
+using DomainSecrestsStore.Client;
 
 namespace Chess.StockfishPlayer.Web.Services
 {
@@ -10,15 +11,18 @@ namespace Chess.StockfishPlayer.Web.Services
         private const int MaximumCommentaryLength = 500;
         private readonly HttpClient httpClient;
         private readonly IConfiguration configuration;
+        private readonly ISecretProvider secretProvider;
         private readonly ILogger<OpenAiCommentaryService> logger;
 
         public OpenAiCommentaryService(
             HttpClient httpClient,
             IConfiguration configuration,
+            ISecretProvider secretProvider,
             ILogger<OpenAiCommentaryService> logger)
         {
             this.httpClient = httpClient;
             this.configuration = configuration;
+            this.secretProvider = secretProvider;
             this.logger = logger;
             this.httpClient.BaseAddress = new Uri("https://api.openai.com/v1/");
             this.httpClient.Timeout = TimeSpan.FromSeconds(12);
@@ -26,7 +30,17 @@ namespace Chess.StockfishPlayer.Web.Services
 
         public async Task<string?> GenerateAsync(CommentaryRequest request, CancellationToken cancellationToken)
         {
-            var apiKey = configuration["OpenAI:ApiKey"] ?? configuration["OPENAI_API_KEY"];
+            string? apiKey;
+            try
+            {
+                apiKey = await secretProvider.GetSecretAsync("OPENAI", cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogWarning(exception, "Failed to read the OPENAI secret from the secrets store.");
+                return null;
+            }
+
             if (string.IsNullOrWhiteSpace(apiKey))
                 return null;
 
